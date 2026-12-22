@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- モバイルホーム画面追加用メタタグ -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LUMIÈRE">
+  <meta name="theme-color" content="#FAF8F5">
+  <title>LUMIÈRE — Tarot Reading</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cormorant Garamond, Shippori Mincho, Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Shippori Mincho"', 'serif'],
+            display: ['"Cormorant Garamond"', 'serif'],
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            ivory: {
+              50: '#FFFFFF',
+              100: '#FAF8F5',
+              200: '#F2EDE4',
+              300: '#E5DDD0',
+            },
+            gold: {
+              100: '#FBF6E9',
+              200: '#EDE0C0',
+              300: '#D4AF37',
+              400: '#C5A572',
+              500: '#B08D57',
+              600: '#8C6D3F',
+            },
+            ink: {
+              900: '#2C2A29',
+              700: '#4E4A47',
+              500: '#7A746E',
+              300: '#ABA39B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(197, 165, 114, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 88%, rgba(176, 141, 87, 0.08) 0%, transparent 46%);
+      color: #2C2A29;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* サロン調の静謐なパネル */
+    .salon-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(184, 155, 94, 0.28);
+      box-shadow: 0 12px 36px -14px rgba(154, 125, 67, 0.12), 0 2px 8px rgba(44, 42, 41, 0.025);
+    }
+
+    /* プライマリボタン */
+    .btn-primary {
+      background: linear-gradient(135deg, #C4A563 0%, #A98A4B 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 20px -4px rgba(154, 125, 67, 0.35);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px -4px rgba(154, 125, 67, 0.45);
+      filter: brightness(1.03);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* アウトラインボタン */
+    .btn-outline {
+      background: #FFFFFF;
+      border: 1px solid rgba(184, 155, 94, 0.55);
+      color: #8E7139;
+      transition: all 0.25s ease;
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: #FAF8F4;
+      border-color: #9A7D43;
+      box-shadow: 0 4px 14px -4px rgba(154, 125, 67, 0.18);
+    }
+
+    /* 3Dカードフリップ */
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .card-face-front {
+      transform: rotateY(180deg);
+    }
+    .card-reversed {
+      transform: rotate(180deg);
+    }
+
+    /* シャッフルアニメーション */
+    @keyframes shuffleFloat1 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); z-index: 5; }
+      25% { transform: translate(-62px, -10px) rotate(-10deg); z-index: 10; }
+      50% { transform: translate(0, 6px) rotate(3deg); z-index: 1; }
+      75% { transform: translate(62px, -8px) rotate(9deg); z-index: 8; }
+    }
+    @keyframes shuffleFloat2 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); z-index: 4; }
+      25% { transform: translate(64px, 10px) rotate(11deg); z-index: 2; }
+      50% { transform: translate(0, -8px) rotate(-4deg); z-index: 9; }
+      75% { transform: translate(-64px, 8px) rotate(-10deg); z-index: 3; }
+    }
+    @keyframes shuffleFloat3 {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); z-index: 3; }
+      33% { transform: translate(-36px, 20px) rotate(-7deg); z-index: 7; }
+      66% { transform: translate(36px, -18px) rotate(7deg); z-index: 2; }
+    }
+    .shuffle-card-1 { animation: shuffleFloat1 1.15s infinite ease-in-out; }
+    .shuffle-card-2 { animation: shuffleFloat2 1.15s infinite ease-in-out; }
+    .shuffle-card-3 { animation: shuffleFloat3 1.3s infinite ease-in-out; }
+
+    /* 選択カードホバー */
+    .pickable-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, opacity 0.25s ease;
+    }
+    .pickable-card:hover:not(.is-picked) {
+      transform: translateY(-9px) scale(1.04);
+      box-shadow: 0 12px 24px -6px rgba(154, 125, 67, 0.28);
+      z-index: 20;
+    }
+    .pickable-card.is-picked {
+      opacity: 0.18;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    /* ケルト十字：2枚目の横向き重ね */
+    .celtic-cross-overlay {
+      transform: rotate(90deg);
+    }
+
+    /* フェードイン */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeInUp 0.55s ease forwards;
+    }
+
+    /* 鑑定本文のタイポグラフィ */
+    .reading-prose h3 {
+      font-family: "Shippori Mincho", serif;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #7B612E;
+      margin-top: 1.6rem;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid rgba(184, 155, 94, 0.25);
+      letter-spacing: 0.05em;
+    }
+    .reading-prose h3:first-child {
+      margin-top: 0;
+    }
+    .reading-prose p {
+      font-size: 0.93rem;
+      line-height: 1.95;
+      color: #3E3A37;
+      margin-bottom: 0.85rem;
+    }
+    .reading-prose strong {
+      color: #2C2A29;
+      font-weight: 600;
+      background: linear-gradient(transparent 72%, rgba(212, 175, 55, 0.2) 72%);
+    }
+
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FAF8F4; }
+    ::-webkit-scrollbar-thumb { background: rgba(184, 155, 94, 0.38); border-radius: 9999px; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-gold-200/50 selection:text-ink-900">
+
+  <div class="min-h-screen flex flex-col">
+    <!-- ==================== ヘッダー ==================== -->
+    <header class="w-full border-b border-gold-400/20 bg-white/85 backdrop-blur-md sticky top-0 z-40">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <button id="btn-home" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-9 h-9 rounded-full border border-gold-400/45 bg-ivory-100 flex items-center justify-center group-hover:border-gold-500 transition">
+            <svg class="w-5 h-5 text-gold-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35">
+              <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>
+              <circle cx="12" cy="10" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-display text-lg sm:text-xl tracking-[0.26em] text-ink-900 font-semibold leading-none">LUMIÈRE</div>
+            <div class="font-display text-[11px] text-gold-500 tracking-[0.22em] mt-0.5 italic">Tarot Reading</div>
+          </div>
+        </button>
+
+        <button id="btn-open-history" class="flex items-center gap-2 px-3.5 py-2 rounded-full border border-gold-400/35 bg-white hover:bg-ivory-100 text-xs sm:text-sm text-ink-700 hover:text-gold-600 transition">
+          <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span class="font-serif">履歴</span>
+          <span id="history-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-gold-400 text-white text-[10px] font-medium flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== メインコンテンツ ==================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+      <!-- 1. 設定画面 -->
+      <section id="view-setup" class="animate-fade-in space-y-8">
+        <div class="text-center space-y-3 max-w-2xl mx-auto">
+          <p class="font-display text-xs sm:text-sm tracking-[0.35em] text-gold-500 uppercase">Atelier of Major Arcana</p>
+          <h1 class="font-serif text-2xl sm:text-3xl font-medium tracking-wider text-ink-900">
+            静寂のなかで、心の声と向き合う
+          </h1>
+          <p class="text-xs sm:text-sm text-ink-500 leading-relaxed">
+            大アルカナ22枚が映し出す象徴を、あなたの問いに合わせて丁寧に読み解きます。<br class="hidden sm:inline">
+            テーマとスプレッドを選び、直感に従ってカードをお引きください。
+          </p>
+        </div>
+
+        <div class="salon-panel rounded-2xl p-6 sm:p-9 space-y-8">
+          <!-- Step 1: テーマ選択 -->
+          <div class="space-y-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="font-display text-xs tracking-widest px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-600 border border-gold-400/30">01</span>
+              <h2 class="font-serif text-base sm:text-lg text-ink-900">占いたいテーマ</h2>
+            </div>
+            <div class="flex flex-wrap gap-2.5" id="theme-buttons">
+              <button type="button" data-theme="general" class="theme-btn px-4 py-2 rounded-full text-xs sm:text-sm border border-gold-400 bg-gold-100/80 text-gold-600 font-medium transition">✦ 総合</button>
+              <button type="button" data-theme="love" class="theme-btn px-4 py-2 rounded-full text-xs sm:text-sm border border-gold-400/25 bg-white text-ink-700 hover:border-gold-400/70 transition">♡ 恋愛</button>
+              <button type="button" data-theme="work" class="theme-btn px-4 py-2 rounded-full text-xs sm:text-sm border border-gold-400/25 bg-white text-ink-700 hover:border-gold-400/70 transition">❖ 仕事</button>
+              <button type="button" data-theme="relationship" class="theme-btn px-4 py-2 rounded-full text-xs sm:text-sm border border-gold-400/25 bg-white text-ink-700 hover:border-gold-400/70 transition">✧ 人間関係</button>
+              <button type="button" data-theme="money" class="theme-btn px-4 py-2 rounded-full text-xs sm:text-sm border border-gold-400/25 bg-white text-ink-700 hover:border-gold-400/70 transition">◇ 金運</button>
+            </div>
+          </div>
+
+          <!-- Step 2: 相談内容入力 -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2.5">
+                <span class="font-display text-xs tracking-widest px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-600 border border-gold-400/30">02</span>
+                <h2 class="font-serif text-base sm:text-lg text-ink-900">相談内容</h2>
+              </div>
+              <span class="text-[11px] text-ink-300">任意・気になっていることを自由に</span>
+            </div>
+            <textarea id="input-question" rows="3" maxlength="300"
+              placeholder="今、気になっていることや相談したいことを自由に書いてください"
+              class="w-full rounded-xl bg-ivory-100/75 border border-gold-400/30 focus:bg-white focus:border-gold-400 focus:ring-1 focus:ring-gold-400/40 focus:outline-none px-4 py-3 text-sm text-ink-900 placeholder-ink-300 transition resize-none"></textarea>
+          </div>
+
+          <!-- Step 3: スプレッド選択 -->
+          <div class="space-y-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="font-display text-xs tracking-widest px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-600 border border-gold-400/30">03</span>
+              <h2 class="font-serif text-base sm:text-lg text-ink-900">スプレッド（展開法）を選ぶ</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- ワンオラクル -->
+              <button type="button" data-spread="one" class="spread-option text-left p-5 rounded-xl border-2 border-gold-400 bg-gold-100/35 transition flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-serif text-base font-semibold text-ink-900">ワンオラクル</span>
+                    <span class="font-display text-xs px-2 py-0.5 rounded-full bg-white border border-gold-400/40 text-gold-600">1 Card</span>
+                  </div>
+                  <p class="text-xs text-ink-500 leading-relaxed">今のあなたへの核心メッセージをシンプルに1枚で受け取ります。</p>
+                </div>
+                <div class="flex items-center justify-end pt-1">
+                  <div class="w-5 h-8 rounded-[3px] border border-gold-400 bg-white"></div>
+                </div>
+              </button>
+
+              <!-- スリーカード -->
+              <button type="button" data-spread="three" class="spread-option text-left p-5 rounded-xl border border-gold-400/30 bg-white hover:border-gold-400/70 transition flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-serif text-base font-semibold text-ink-900">スリーカード</span>
+                    <span class="font-display text-xs px-2 py-0.5 rounded-full bg-ivory-100 border border-gold-400/30 text-gold-600">3 Cards</span>
+                  </div>
+                  <p class="text-xs text-ink-500 leading-relaxed">「過去・現在・未来」の時間軸から流れと転機を読み解きます。</p>
+                </div>
+                <div class="flex items-center justify-end gap-1 pt-1">
+                  <div class="w-4 h-7 rounded-[2px] border border-gold-400/70 bg-white"></div>
+                  <div class="w-4 h-8 rounded-[2px] border border-gold-400 bg-white"></div>
+                  <div class="w-4 h-7 rounded-[2px] border border-gold-400/70 bg-white"></div>
+                </div>
+              </button>
+
+              <!-- ケルト十字 -->
+              <button type="button" data-spread="celtic" class="spread-option text-left p-5 rounded-xl border border-gold-400/30 bg-white hover:border-gold-400/70 transition flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-serif text-base font-semibold text-ink-900">ケルト十字</span>
+                    <span class="font-display text-xs px-2 py-0.5 rounded-full bg-ivory-100 border border-gold-400/30 text-gold-600">10 Cards</span>
+                  </div>
+                  <p class="text-xs text-ink-500 leading-relaxed">現状・障害・潜在意識・周囲・最終結果まで多角的に深く鑑定します。</p>
+                </div>
+                <div class="flex items-center justify-end gap-1.5 pt-1">
+                  <div class="relative w-7 h-7 flex items-center justify-center">
+                    <div class="w-3 h-5 rounded-[1px] border border-gold-400 bg-white"></div>
+                    <div class="absolute w-5 h-3 rounded-[1px] border border-gold-400 bg-gold-100/70"></div>
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    <div class="w-2.5 h-1.5 rounded-[1px] border border-gold-400/70 bg-white"></div>
+                    <div class="w-2.5 h-1.5 rounded-[1px] border border-gold-400/70 bg-white"></div>
+                    <div class="w-2.5 h-1.5 rounded-[1px] border border-gold-400/70 bg-white"></div>
+                    <div class="w-2.5 h-1.5 rounded-[1px] border border-gold-400/70 bg-white"></div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 開始ボタン -->
+          <div class="pt-2 text-center">
+            <button id="btn-start-reading" class="btn-primary w-full sm:w-auto min-w-[260px] px-10 py-3.5 rounded-full font-serif text-sm sm:text-base tracking-[0.18em] inline-flex items-center justify-center gap-2.5">
+              <span>占いを始める</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. シャッフル画面 -->
+      <section id="view-shuffle" class="hidden min-h-[58vh] flex flex-col items-center justify-center text-center space-y-10 animate-fade-in">
+        <div class="space-y-2">
+          <p class="font-display text-xs tracking-[0.35em] text-gold-500">SHUFFLING THE DECK</p>
+          <h2 class="font-serif text-xl sm:text-2xl text-ink-900 tracking-wider">カードをシャッフルしています</h2>
+          <p class="text-xs sm:text-sm text-ink-500">深く息を吸い、占いたい問いを静かに思い浮かべてください。</p>
+        </div>
+
+        <div class="relative w-40 h-56 flex items-center justify-center my-4">
+          <div class="absolute w-32 h-52 rounded-xl shadow-lg shuffle-card-1" id="shuffle-visual-1"></div>
+          <div class="absolute w-32 h-52 rounded-xl shadow-lg shuffle-card-2" id="shuffle-visual-2"></div>
+          <div class="absolute w-32 h-52 rounded-xl shadow-lg shuffle-card-3" id="shuffle-visual-3"></div>
+        </div>
+
+        <button id="btn-skip-shuffle" class="text-xs text-gold-500 hover:text-gold-600 underline underline-offset-4 transition">
+          すぐにカードを選ぶ
+        </button>
+      </section>
+
+      <!-- 3. カード選択画面 -->
+      <section id="view-pick" class="hidden space-y-7 animate-fade-in">
+        <div class="text-center space-y-2">
+          <p class="font-display text-xs tracking-[0.3em] text-gold-500">SELECT YOUR CARDS</p>
+          <h2 id="pick-instruction" class="font-serif text-xl sm:text-2xl text-ink-900 tracking-wide">
+            直感でカードを選んでください
+          </h2>
+          <p class="text-xs sm:text-sm text-ink-500">
+            惹かれるカードをタップするか、おまかせ選択をご利用ください
+          </p>
+        </div>
+
+        <!-- 進捗＆自動選択ボタン -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <div class="px-4 py-1.5 rounded-full bg-white border border-gold-400/35 text-xs font-serif text-ink-700">
+            選択済み: <span id="pick-count-now" class="text-gold-600 font-semibold">0</span> / <span id="pick-count-total">1</span> 枚
+          </div>
+          <button id="btn-auto-pick" type="button" class="btn-outline px-5 py-1.5 rounded-full text-xs sm:text-sm font-serif inline-flex items-center gap-1.5">
+            <span>✦</span>
+            <span>直感におまかせで選ぶ</span>
+          </button>
+        </div>
+
+        <!-- 22枚の裏向きカード -->
+        <div class="salon-panel rounded-2xl p-4 sm:p-7">
+          <div id="deck-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-11 gap-2.5 sm:gap-3 justify-items-center">
+            <!-- JSで22枚生成 -->
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button id="btn-cancel-pick" class="text-xs text-ink-500 hover:text-gold-600 transition">
+            ← 設定に戻る
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. 鑑定結果・展開画面 -->
+      <section id="view-result" class="hidden space-y-8 animate-fade-in">
+        <!-- ヘッダー情報 -->
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-gold-400/35 text-xs text-gold-600 font-serif">
+            <span id="result-spread-label">ワンオラクル</span>
+            <span class="text-gold-300">•</span>
+            <span id="result-theme-label">総合</span>
+          </div>
+          <h2 id="result-question-display" class="font-serif text-lg sm:text-2xl text-ink-900 tracking-wide px-2">
+            鑑定結果
+          </h2>
+          <p id="reveal-hint" class="text-xs sm:text-sm text-ink-500">
+            カードをタップしてめくるか、下のボタンですべて開いてください
+          </p>
+        </div>
+
+        <!-- スプレッド配置コンテナ -->
+        <div class="salon-panel rounded-2xl p-5 sm:p-8">
+          <div id="result-cards-container"></div>
+          <p id="card-zoom-hint" class="hidden text-center text-[11px] text-ink-300 mt-5">
+            ※ めくられたカードをタップすると拡大して詳細を確認できます
+          </p>
+        </div>
+
+        <!-- すべてめくるボタン -->
+        <div id="reveal-all-wrapper" class="text-center">
+          <button id="btn-reveal-all" class="btn-primary px-8 py-3 rounded-full font-serif text-sm tracking-widest">
+            すべてのカードをめくる
+          </button>
+        </div>
+
+        <!-- 鑑定結果セクション -->
+        <div id="reading-section" class="hidden space-y-6 animate-fade-in">
+          <!-- 統合リーディング本文 -->
+          <div class="salon-panel rounded-2xl p-6 sm:p-9 space-y-5">
+            <div class="flex items-center justify-between border-b border-gold-400/25 pb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="text-gold-400 text-lg">✦</span>
+                <h3 class="font-serif text-lg sm:text-xl text-ink-900 font-semibold tracking-wide">鑑定結果</h3>
+              </div>
+              <span class="font-display text-xs tracking-widest text-gold-500 uppercase">Reading</span>
+            </div>
+
+            <!-- エレメント・正逆バランスバッジ -->
+            <div id="reading-meta-badges" class="flex flex-wrap gap-2 text-[11px]"></div>
+
+            <div id="reading-body" class="reading-prose"></div>
+
+            <!-- 折りたたみ式の個別カード一覧 -->
+            <details class="pt-3 border-t border-gold-400/20 group">
+              <summary class="text-xs sm:text-sm font-serif text-gold-600 cursor-pointer hover:text-gold-500 flex items-center justify-between select-none py-1">
+                <span>✦ 展開された各カードのキーワードを確認する</span>
+                <span class="text-xs text-ink-300 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div id="individual-cards-list" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </details>
+          </div>
+
+          <!-- ==================== 補足カード（アドバイスカード）セクション ==================== -->
+          <div id="advice-card-section" class="salon-panel rounded-2xl p-6 sm:p-9 border-gold-400/40 bg-gradient-to-b from-white to-ivory-100/75 space-y-6">
+            <div class="text-center space-y-1.5">
+              <p class="font-display text-xs tracking-[0.3em] text-gold-500 uppercase">Clarifier Card</p>
+              <h3 class="font-serif text-lg sm:text-xl text-ink-900 font-semibold">補足カードを1枚引く</h3>
+              <p class="text-xs sm:text-sm text-ink-500">残りの山札から1枚を追加で引き、先ほどの鑑定に響き合う具体的な行動のヒントを受け取ります。</p>
+            </div>
+
+            <!-- ドロー前ボタン -->
+            <div id="advice-draw-prompt" class="text-center py-2">
+              <button id="btn-draw-advice" class="btn-outline px-8 py-3.5 rounded-full font-serif text-sm tracking-wider inline-flex items-center gap-2.5">
+                <span>✦</span>
+                <span>補足カードを1枚引く</span>
+              </button>
+            </div>
+
+            <!-- ドロー後のカード＆補足アドバイス -->
+            <div id="advice-drawn-area" class="hidden space-y-6">
+              <div class="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-6 sm:gap-8">
+                <div class="flex flex-col items-center space-y-2.5 shrink-0">
+                  <button type="button" id="advice-card-btn" class="card-scene w-36 sm:w-44 aspect-[5/8] focus:outline-none">
+                    <div class="card-inner" id="advice-flip-inner">
+                      <div class="card-face shadow-md ring-1 ring-gold-400/35" id="advice-card-back"></div>
+                      <div class="card-face card-face-front shadow-md ring-1 ring-gold-400/50" id="advice-card-front"></div>
+                    </div>
+                  </button>
+                  <div class="text-center">
+                    <div id="advice-card-name" class="font-serif text-sm font-semibold text-ink-900"></div>
+                    <span id="advice-card-pos" class="inline-block mt-0.5 text-[11px] px-2.5 py-0.5 rounded-full"></span>
+                  </div>
+                </div>
+
+                <div class="flex-1 w-full">
+                  <div id="advice-reading-body" class="reading-prose bg-white/90 rounded-xl p-5 sm:p-6 border border-gold-400/25"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- アクションボタン -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+            <button id="btn-read-again" class="btn-primary w-full sm:w-auto px-9 py-3.5 rounded-full font-serif text-sm tracking-widest">
+              もう一度占う
+            </button>
+            <button id="btn-copy-result" class="btn-outline w-full sm:w-auto px-6 py-3.5 rounded-full font-serif text-sm tracking-wider inline-flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>鑑定結果をコピー</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- フッター -->
+    <footer class="w-full border-t border-gold-400/20 py-6 text-center text-[11px] text-ink-300 font-display tracking-[0.22em]">
+      LUMIÈRE — MAJOR ARCANA XXII
+    </footer>
+  </div>
+
+  <!-- ==================== カード拡大詳細モーダル ==================== -->
+  <div id="modal-card-detail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-900/50 backdrop-blur-sm">
+    <div class="salon-panel w-full max-w-md rounded-2xl p-6 space-y-5 animate-fade-in relative">
+      <button id="btn-close-card-detail" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-ivory-200 flex items-center justify-center text-ink-500 transition">✕</button>
+      <div class="text-center space-y-1">
+        <div id="detail-pos-label" class="font-serif text-xs text-gold-600 tracking-wider"></div>
+        <h3 id="detail-card-title" class="font-serif text-xl font-semibold text-ink-900"></h3>
+        <div class="flex items-center justify-center gap-2 mt-1">
+          <span id="detail-card-badge" class="inline-block text-xs px-3 py-0.5 rounded-full"></span>
+          <span id="detail-card-element" class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-ivory-100 border border-gold-400/30 text-ink-500"></span>
+        </div>
+      </div>
+      <div class="w-44 aspect-[5/8] mx-auto rounded-xl overflow-hidden shadow-lg ring-1 ring-gold-400/40" id="detail-card-svg"></div>
+      <div class="space-y-2.5 text-center">
+        <div id="detail-keywords" class="flex flex-wrap justify-center gap-1.5"></div>
+        <p id="detail-meaning" class="text-xs sm:text-sm text-ink-700 leading-relaxed pt-1"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 占い履歴モーダル ==================== -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-900/45 backdrop-blur-sm">
+    <div class="salon-panel w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-gold-400/25 flex items-center justify-between bg-white">
+        <div class="flex items-center gap-2">
+          <span class="text-gold-400">✦</span>
+          <h3 class="font-serif text-lg text-ink-900 font-semibold">これまでの鑑定履歴</h3>
+        </div>
+        <button id="btn-close-history" class="w-8 h-8 rounded-full hover:bg-ivory-200 flex items-center justify-center text-ink-500 transition">✕</button>
+      </div>
+
+      <div id="history-list" class="flex-1 overflow-y-auto p-5 space-y-3.5 bg-ivory-100/50"></div>
+
+      <div class="px-6 py-3.5 border-t border-gold-400/25 flex items-center justify-between bg-white">
+        <span class="text-[11px] text-ink-300">最大20件までブラウザに保存されます</span>
+        <div>
+          <button id="btn-ask-clear-history" class="text-xs text-rose-500/80 hover:text-rose-600 transition">履歴をすべて削除</button>
+          <div id="confirm-clear-box" class="hidden flex items-center gap-2">
+            <span class="text-xs text-rose-600">削除しますか？</span>
+            <button id="btn-confirm-clear" class="px-2.5 py-1 rounded bg-rose-500 hover:bg-rose-600 text-white text-xs">削除</button>
+            <button id="btn-cancel-clear" class="px-2.5 py-1 rounded bg-ivory-200 hover:bg-ivory-300 text-ink-700 text-xs">中止</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="px-5 py-2.5 rounded-full bg-ink-900 text-ivory-50 text-xs sm:text-sm font-serif shadow-xl border border-gold-400/40">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =====================================================================
+     * 1. 大アルカナ22枚 リッチデータ定義（完全クライアント完結型）
+     * =====================================================================
+     */
+    const MAJOR_ARCANA = [
+      {
+        id: 0, roman: "0", jp: "愚者", en: "THE FOOL", element: "風", energy: "行動",
+        upKw: ["自由", "新たな旅立ち", "直感", "無限の可能性"],
+        revKw: ["無計画", "軽率", "迷い", "足元への注意"],
+        upCore: "既存の枠にとらわれず、軽やかな直感で新しい扉を開くエネルギー",
+        revCore: "準備不足や勢い任せ、あるいは未知への一歩をためらう気持ち",
+        upThemes: {
+          general: "肩の力を抜いて新しい風を受け入れることで、思いがけない幸運が舞い込む流れにあります。",
+          love: "駆け引きよりも素直な好奇心と自然体の魅力が、関係に新鮮なときめきをもたらします。",
+          work: "前例のない試みや自由な発想が評価されやすく、新しい挑戦を始める好機です。",
+          relationship: "先入観を手放して軽やかに接することで、心地よいご縁が自然と広がります。",
+          money: "新しい可能性への小さな投資や学びにツキがありますが、楽観しすぎない管理も大切です。"
+        },
+        revThemes: {
+          general: "少し焦りや迷いが混じり、足元が不安定になりやすい時期。まずは深呼吸を。",
+          love: "気持ちが不安定になったり、先のことを考えずに流されたりしやすいサインです。",
+          work: "見切り発車や確認漏れに注意。アイデアを形にする前の段取りを整えましょう。",
+          relationship: "無邪気な一言が誤解を生みやすい時。相手の立場を少しだけ想像してみて。",
+          money: "衝動買いや計画性のない出費に気をつけ、収支の足元を固めるのが賢明です。"
+        },
+        upAdvice: "完璧な準備を待つよりも、心がふっと軽くなる方向へ小さな一歩を踏み出してみてください。",
+        revAdvice: "今は勢いで決めず、一度立ち止まって「本当に望んでいること」と現実的な足場を確認しましょう。"
+      },
+      {
+        id: 1, roman: "I", jp: "魔術師", en: "THE MAGICIAN", element: "風", energy: "行動",
+        upKw: ["創造力", "意志", "始まり", "才能の開花"],
+        revKw: ["自信喪失", "空回り", "準備不足", "迷い"],
+        upCore: "手元にある資源と意志を結びつけ、望む現実を創り出す力",
+        revCore: "力が分散して空回りしている状態や、自分への信頼の揺らぎ",
+        upThemes: {
+          general: "願いを形にするための材料はすでに揃っています。主体的に動くことで道が開けます。",
+          love: "あなたからのさりげないアプローチや言葉が、二人の距離をぐっと縮めるきっかけになります。",
+          work: "スキルや企画力が存分に発揮される時。自信を持って提案や着手をしてください。",
+          relationship: "コミュニケーションが冴え、場を和ませたり良き協力者を引き寄せたりできます。",
+          money: "知恵と工夫が収入や成果に直結します。新しい管理法や副業の検討にも吉。"
+        },
+        revThemes: {
+          general: "「うまくできるだろうか」という迷いが本来の力を抑え込んでいるようです。",
+          love: "本心を隠して器用に振る舞おうとするほど、かえってすれ違いが生まれやすい時。",
+          work: "あれこれ手を広げすぎて集中力が散漫になりがち。優先順位を一つに絞りましょう。",
+          relationship: "言葉足らずや誤解が生じやすい時期。丁寧で誠実な対話を心がけて。",
+          money: "うまい話や曖昧な条件には慎重に。基本に立ち返った堅実な判断が守ってくれます。"
+        },
+        upAdvice: "「自分にはできる」と静かに意図を定め、今すぐ手を動かせる具体的なアクションを一つ起こしましょう。",
+        revAdvice: "一度すべてをシンプルに整理し、一番得意なこと・基本となる手順に立ち返ることで流れが整います。"
+      },
+      {
+        id: 2, roman: "II", jp: "女教皇", en: "THE HIGH PRIESTESS", element: "水", energy: "内省",
+        upKw: ["直感", "静かな知性", "神秘", "内なる声"],
+        revKw: ["神経質", "直感の曇り", "閉鎖的", "考えすぎ"],
+        upCore: "喧騒から離れ、静寂の中で真実を見抜く澄んだ洞察力",
+        revCore: "思考が過熱して心が閉じがちになり、本来の直感が曇っている状態",
+        upThemes: {
+          general: "外に答えを探すよりも、静かな時間を持って自分の内なる声に耳を澄ます時です。",
+          love: "言葉にならない繊細な気持ちや、精神的な深い繋がりが育まれていく時期です。",
+          work: "冷静な分析力と丁寧な観察眼が光ります。焦って動かず、情報を見極めて。",
+          relationship: "適度な距離感を保ちつつ、相手の本質を静かに理解することで信頼が深まります。",
+          money: "堅実で落ち着いた判断ができます。衝動を抑え、長期的な視点で整えるのが吉。"
+        },
+        revThemes: {
+          general: "頭で考えすぎて心が疲れているサイン。直感を信じきれず不安が膨らみやすい時です。",
+          love: "本音を隠して心を閉ざしてしまいそう。少しずつでも素直な感情を認めてあげて。",
+          work: "細部にこだわりすぎて前に進めなくなっているかも。完璧主義を少し緩めてみて。",
+          relationship: "周囲の些細な言動に過敏になりやすい時。一人の時間を確保して心を休めましょう。",
+          money: "漠然とした不安から極端な節約や判断になりがち。数字を冷静に書き出して安心感を。"
+        },
+        upAdvice: "今日は少しだけ情報を遮断し、静かな環境で「本当はどう感じているか」を紙に書き出してみてください。",
+        revAdvice: "考えすぎのループから抜け出すために、まずは十分な休息をとり、心の静けさを取り戻しましょう。"
+      },
+      {
+        id: 3, roman: "III", jp: "女帝", en: "THE EMPRESS", element: "地", energy: "調和",
+        upKw: ["豊かさ", "愛と美", "実り", "包容力"],
+        revKw: ["過保護", "停滞", "浪費", "自己犠牲"],
+        upCore: "愛と美しさが満ち、育んできたものが豊かに実を結ぶ祝福",
+        revCore: "与えすぎによる疲れや、満たされない心からのアンバランス",
+        upThemes: {
+          general: "心身ともに潤い、これまでの努力や優しさが温かな実りとなって返ってくる時期です。",
+          love: "愛され、愛する喜びに満ちた穏やかな時間。ありのままの魅力が自然に輝きます。",
+          work: "創造性や気配りが実を結び、周囲からも喜ばれる豊かな成果へと繋がります。",
+          relationship: "温かな包容力が周囲を癒やし、居心地の良い人間関係が育まれます。",
+          money: "豊かさの循環が良好です。心が本当に喜ぶものへの投資がさらなる運気を呼びます。"
+        },
+        revThemes: {
+          general: "誰かのために頑張りすぎて、自分自身を労わる余裕がなくなっているようです。",
+          love: "相手を思いすぎるあまり過干渉になったり、見返りを求めて苦しくなりやすい時。",
+          work: "アイデアはあるのに形にするエネルギーが停滞気味。まずは環境を心地よく整えて。",
+          relationship: "「嫌われたくない」という気持ちから無理をしてしまいがち。境界線を大切に。",
+          money: "ストレス発散のための散財に注意。本当に心を満たす使い方を意識しましょう。"
+        },
+        upAdvice: "好きな香りや美味しいお茶など、五感が心地よいと感じる時間を自分に贈ることで運気がさらに開きます。",
+        revAdvice: "他人への優しさを向ける前に、まずは自分自身をたっぷり甘やかし、心の器を満たしてあげてください。"
+      },
+      {
+        id: 4, roman: "IV", jp: "皇帝", en: "THE EMPEROR", element: "火", energy: "行動",
+        upKw: ["リーダーシップ", "安定", "決断力", "揺るぎない基盤"],
+        revKw: ["頑固", "支配的", "優柔不断", "基盤の揺らぎ"],
+        upCore: "確かな秩序と責任感によって、望む現実を堂々と築き上げる力",
+        revCore: "意地を張りすぎて柔軟さを失っているか、決断をためらう状態",
+        upThemes: {
+          general: "軸が定まり、確かな手応えとともに安定した土台を築いていける力強い時期です。",
+          love: "誠実で頼りがいのある関係性。将来を見据えた落ち着いた歩み寄りが吉。",
+          work: "責任ある立場や明確な目標設定が成功の鍵。堂々と主導権を握ってください。",
+          relationship: "約束を守り一貫した姿勢で接することで、深い敬意と信頼を得られます。",
+          money: "計画的な資産形成や収支の管理が実を結び、経済的な安心感が高まります。"
+        },
+        revThemes: {
+          general: "「こうあるべき」というこだわりが強くなりすぎ、自分も周囲も窮屈になっているかも。",
+          love: "プライドが邪魔をして素直になれなかったり、相手を思い通りにしたい気持ちが芽生えがち。",
+          work: "責任の重さにプレッシャーを感じているか、逆に頑固になって助言を聞きにくい時です。",
+          relationship: "正論を押し通しすぎると摩擦が生まれやすい時期。柔らかな余白を意識してみて。",
+          money: "見栄のための出費や、管理が甘くなって計画が崩れやすい点に注意が必要です。"
+        },
+        upAdvice: "曖昧にしていた基準や期限をはっきり決め、自分の意思で舵を握ることで状況がぐっと安定します。",
+        revAdvice: "少し肩の力を抜き、「完璧にコントロールしなくても大丈夫」と柔軟な視点を取り入れてみましょう。"
+      },
+      {
+        id: 5, roman: "V", jp: "法王", en: "THE HIEROPHANT", element: "地", energy: "調和",
+        upKw: ["伝統", "信頼", "良き助言", "誠実"],
+        revKw: ["型破り", "固定観念からの解放", "独自性"],
+        upCore: "誠実な信頼関係と受け継がれる知恵がもたらす安心感",
+        revCore: "既存のルールや常識に窮屈さを感じ、自分らしさを模索する衝動",
+        upThemes: {
+          general: "正攻法や誠実な姿勢が最も確かな道を開きます。信頼できる人からの助言にも恵まれます。",
+          love: "誠実な愛情と安心感のある絆。周囲からも祝福される穏やかな関係が育ちます。",
+          work: "基本やルールを大切にし、先輩や専門家の知恵を借りることで着実に成果が出ます。",
+          relationship: "礼節と誠意が深い信頼を生みます。良きメンターや理解者との縁も強まります。",
+          money: "堅実な王道のアプローチが吉。長期的な視点での貯蓄や計画が実を結びます。"
+        },
+        revThemes: {
+          general: "「みんなと同じ」に合わせることに違和感を覚え、自分なりの答えを探したくなる時です。",
+          love: "世間体や常識よりも、二人だけの心地よい形を大切にしたいという本音が浮かびます。",
+          work: "古いやり方に限界を感じやすい時。新しい工夫や独自の視点を少しずつ取り入れて。",
+          relationship: "価値観の違いを感じやすい時期ですが、無理に合わせずお互いの違いを尊重して。",
+          money: "これまでの習慣を見直し、今の自分のライフスタイルに合った新しい管理法を探す好機です。"
+        },
+        upAdvice: "一人で抱え込まず、信頼できる経験者や専門家の意見に耳を傾けることで確かなヒントが得られます。",
+        revAdvice: "「こうしなければ」という古い思い込みを一つ手放し、今の自分が心から納得できる選択を尊重しましょう。"
+      },
+      {
+        id: 6, roman: "VI", jp: "恋人", en: "THE LOVERS", element: "風", energy: "調和",
+        upKw: ["愛と調和", "大切な選択", "共鳴", "ときめき"],
+        revKw: ["優柔不断", "すれ違い", "誘惑", "不調和"],
+        upCore: "心から共鳴する絆と、本心に基づいた美しい選択",
+        revCore: "迷いから本心と行動がずれ、心の調和が乱れかけている状態",
+        upThemes: {
+          general: "心が自然と惹かれる方向を選ぶことで、調和と喜びに満ちた展開が訪れます。",
+          love: "気持ちが通じ合い、深い共鳴を感じられる祝福のカード。素直な愛情表現が吉。",
+          work: "相性の良いパートナーやチームとの協力が大きな成果を生みます。やりがいを重視して。",
+          relationship: "価値観の合う人との素敵なご縁。飾らない本音の対話が絆を強めます。",
+          money: "納得感のある選択が金運を整えます。大切な人との豊かな時間への出費は良き循環に。"
+        },
+        revThemes: {
+          general: "損得や周囲の目を気にして、本当は選びたい方を選べずに迷っているサインです。",
+          love: "気持ちのすれ違いや、小さな迷いが心に影を落としやすい時。丁寧な対話を。",
+          work: "自分の価値観と合わない業務にモヤモヤしやすい時期。本当に大切にしたい軸の確認を。",
+          relationship: "八方美人になって疲れてしまいがち。無理な付き合いを少し整理しても大丈夫です。",
+          money: "目先の誘惑やその場の気分での選択に注意。一晩置いてから決める習慣を。"
+        },
+        upAdvice: "損得勘定を一度脇に置き、「心が温かくなるのはどちらか」という基準で選んでみてください。",
+        revAdvice: "迷いの正体は、本心と建前のズレにあります。まずは自分の正直な気持ちを静かに認めてあげましょう。"
+      },
+      {
+        id: 7, roman: "VII", jp: "戦車", en: "THE CHARIOT", element: "水", energy: "行動",
+        upKw: ["勝利", "力強い前進", "突破力", "自己統制"],
+        revKw: ["空回り", "焦り", "暴走", "一時停止"],
+        upCore: "迷いを振り切り、強い推進力で目標へ一直線に進むエネルギー",
+        revCore: "焦りからペース配分を見失い、空回りしやすい状態",
+        upThemes: {
+          general: "勢いと突破力に恵まれる時期。目標を定めて迷わず進むことで壁を乗り越えられます。",
+          love: "積極的な行動が状況を動かします。迷いを捨てて真っ直ぐな想いを届けて。",
+          work: "スピード感と実行力が評価され、大きな目標達成や勝利へと近づく好機です。",
+          relationship: "率直で前向きな姿勢が周囲を惹きつけ、停滞していた関係も一気に動き出します。",
+          money: "目標金額や計画に向けて力強く前進できます。行動力がそのまま結果に反映されます。"
+        },
+        revThemes: {
+          general: "早く結果を出したい焦りから、かえって空回りして疲れが溜まりやすいサインです。",
+          love: "相手のペースを置き去りにしてしまったり、感情が先走りやすい時。一呼吸置いて。",
+          work: "無理なスケジュールや強引な進行はトラブルのもと。一度立ち止まって軌道修正を。",
+          relationship: "主張が強くなりすぎないよう注意。相手の話に耳を傾ける余裕を持ちましょう。",
+          money: "勢い任せの大きな決断や出費は控え、冷静にブレーキをかけることが守りに繋がります。"
+        },
+        upAdvice: "迷う時間を減らし、目的地を見据えて最初の一歩を力強く踏み出すことで追い風に乗れます。",
+        revAdvice: "今はスピードを落とすことが一番の近道です。一度立ち止まり、行き先とペースを整え直しましょう。"
+      },
+      {
+        id: 8, roman: "VIII", jp: "力", en: "STRENGTH", element: "火", energy: "調和",
+        upKw: ["内なる強さ", "優しさと勇気", "忍耐", "信頼"],
+        revKw: ["自信の揺らぎ", "疲労", "弱気", "感情の波"],
+        upCore: "力任せではなく、穏やかな愛と忍耐で困難を包み込む真の強さ",
+        revCore: "頑張りすぎて心が少し疲れ、自信が揺らいでいる状態",
+        upThemes: {
+          general: "しなやかで折れない心の強さが発揮される時。焦らず丁寧に続けることで必ず報われます。",
+          love: "相手を急かさず温かく見守る優しさが、深い信頼と揺るぎない愛を育てます。",
+          work: "粘り強い取り組みと誠実な対応が、難しい課題や人の心を自然と動かします。",
+          relationship: "穏やかな包容力で周囲との調和を保てます。感情的にならず向き合える時です。",
+          money: "コツコツと続ける堅実な習慣が、着実な豊かさと安心感を築き上げます。"
+        },
+        revThemes: {
+          general: "これまで十分頑張ってきたからこそ、少しエネルギーが消耗しているサインです。",
+          love: "不安から弱気になったり、感情の波に振り回されやすい時。自分を責めないで。",
+          work: "気力だけで乗り切ろうとすると限界が来ます。周囲に頼ったり休息を取ったりして。",
+          relationship: "無理に優しくしようとして心がすり減っていませんか。素直な疲れを認めてあげて。",
+          money: "計画を続ける気力が少し落ち気味。ハードルを下げて無理のないペースに戻しましょう。"
+        },
+        upAdvice: "強引に状況を動かそうとせず、穏やかな忍耐と優しさをもって向き合うことが最善の解決へ導きます。",
+        revAdvice: "今は「頑張る」よりも「回復する」ことが優先です。自分を責めず、心を休める時間を確保してください。"
+      },
+      {
+        id: 9, roman: "IX", jp: "隠者", en: "THE HERMIT", element: "地", energy: "内省",
+        upKw: ["内省", "真理の探究", "静寂", "精神的成熟"],
+        revKw: ["孤立", "閉塞感", "考えすぎ", "頑固"],
+        upCore: "外の喧騒から一歩引き、自分の内なる灯りを頼りに深く歩む知恵",
+        revCore: "一人で抱え込みすぎて視野が狭くなり、孤独感が増している状態",
+        upThemes: {
+          general: "派手な動きよりも、静かに自分と向き合い本質を見極めることで確かな答えが見つかります。",
+          love: "表面的なやり取りよりも、心の奥で本当に望む愛の形を見つめ直す大切な時期です。",
+          work: "専門性を深めたり、じっくりと質を高める作業に最適。丁寧な仕事が後から光ります。",
+          relationship: "無理に群れず、一人の時間を大切にすることで、本当に大切な人との関係が見えてきます。",
+          money: "流行に流されず、自分にとって本当に価値あるものだけを選ぶ審美眼が冴えます。"
+        },
+        revThemes: {
+          general: "一人で考え込みすぎて出口が見えなくなっているかも。外の風を入れる時です。",
+          love: "心を閉ざして距離を取りすぎてしまいそう。小さな本音だけでも伝えてみて。",
+          work: "抱え込みによる停滞に注意。誰かに相談するだけで意外な突破口が開けます。",
+          relationship: "「どうせ分かってもらえない」と壁を作らず、少しだけ心を開いてみましょう。",
+          money: "過度に守りに入りすぎて必要な機会まで逃さないよう、バランスの良い視点を。"
+        },
+        upAdvice: "誰かの意見に急かされず、静かな一人の時間を作って「自分の心が納得する答え」を丁寧に探してください。",
+        revAdvice: "一人で抱え込むのを少しお休みして、信頼できる人に今の気持ちを話すだけでも視界が晴れ始めます。"
+      },
+      {
+        id: 10, roman: "X", jp: "運命の輪", en: "WHEEL OF FORTUNE", element: "火", energy: "変化",
+        upKw: ["転機", "幸運の巡り", "チャンス到来", "運命"],
+        revKw: ["一時的な停滞", "タイミングのズレ", "変化への抵抗"],
+        upCore: "運命の歯車が回り出し、状況が大きく好転へと動き出す転機",
+        revCore: "まだタイミングが熟していない準備期間、あるいは変化へのためらい",
+        upThemes: {
+          general: "予想外の嬉しい展開や偶然の重なりが訪れる好転期。巡ってきた流れに軽やかに乗って。",
+          love: "運命的な出会いや、停滞していた関係が自然と動き出すチャンスが巡ってきます。",
+          work: "思いがけないオファーや環境の変化が追い風に。柔軟に波に乗ることで飛躍します。",
+          relationship: "不思議なご縁や再会など、タイミングの良さを感じる出来事が増える時期です。",
+          money: "金運の流れが上向く兆し。巡ってきたチャンスを逃さず受け取る準備を。"
+        },
+        revThemes: {
+          general: "今は少し歯車が噛み合いにくい一時的な調整期。無理に回そうとせず次の波を待って。",
+          love: "タイミングのすれ違いが起きやすい時。焦らず「今は準備期間」と捉えるのが吉。",
+          work: "予定変更や遅延が起きやすい時期ですが、見直しを行うための大切な猶予になります。",
+          relationship: "無理に関係を動かそうとせず、自然な流れに任せて距離を整えましょう。",
+          money: "一時的な出費や変動に一喜一憂せず、落ち着いた管理を続けることで安定します。"
+        },
+        upAdvice: "訪れた偶然や小さな変化を「良い兆し」として歓迎し、軽やかに流れへ身を委ねてみてください。",
+        revAdvice: "今は無理に状況をこじ開けようとせず、次に歯車が回り出す時のために力を蓄え、足元を整えておきましょう。"
+      },
+      {
+        id: 11, roman: "XI", jp: "正義", en: "JUSTICE", element: "風", energy: "調和",
+        upKw: ["公正", "バランス", "誠実な判断", "正当な評価"],
+        revKw: ["アンバランス", "偏見", "優柔不断", "負担の偏り"],
+        upCore: "客観的で曇りのない視点から見極め、誠実な努力が正当に報われる秩序",
+        revCore: "感情の偏りや、自分ばかりが負担を抱えるアンバランスな状態",
+        upThemes: {
+          general: "これまでの誠実な積み重ねが正当な結果として返ってきます。冷静な判断が吉。",
+          love: "お互いを対等に尊重し合える健やかな関係。曖昧だったことも誠実に整理されます。",
+          work: "公平な評価や契約、論理的な判断が功を奏します。約束や期日を守る姿勢が鍵。",
+          relationship: "偏りのない誠実な態度が信頼を呼びます。フェアな関係性が心地よく続きます。",
+          money: "収支のバランスが整い、納得のいく結果が得られます。契約内容の確認も丁寧に。"
+        },
+        revThemes: {
+          general: "心や生活のバランスがどちらかに傾きすぎているサイン。無理な我慢を見直して。",
+          love: "どちらか一方ばかりが頑張りすぎていませんか。対等な心地よさを取り戻す時です。",
+          work: "感情的な判断や不公平感にモヤモヤしやすい時。事実と感情を分けて整理しましょう。",
+          relationship: "誤解や思い込みで相手をジャッジしないよう、一拍置いて客観的に見てみて。",
+          money: "収支の偏りや曖昧な管理を見直すタイミング。小さなズレを早めに整えると安心です。"
+        },
+        upAdvice: "感情に流されず事実を静かに整理し、自分が胸を張って「誠実だ」と思える選択をしてください。",
+        revAdvice: "「私ばかりが我慢している」と感じる部分がないか見直し、心と時間のバランスを公平に整えましょう。"
+      },
+      {
+        id: 12, roman: "XII", jp: "吊るされた男", en: "THE HANGED MAN", element: "水", energy: "内省",
+        upKw: ["視点の転換", "静かな待機", "深い気づき", "手放し"],
+        revKw: ["無駄な我慢", "停滞からの脱出", "堂々巡り"],
+        upCore: "あえて立ち止まり視点を変えることで、今まで見えなかった真実に気づく時",
+        revCore: "報われない我慢が限界に近づいているか、長い待機を終えて動き出す合図",
+        upThemes: {
+          general: "今は無理に動かず、いつもと違う角度から眺めることで大きな気づきが得られる時期です。",
+          love: "相手の立場に立って見直すことで、関係の本質や新しい優しさが見えてきます。",
+          work: "一見停滞に見える時間も、発想を転換するための大切な熟成期間になります。",
+          relationship: "自分の正しさにこだわらず「そういう見方もある」と受け入れることで楽になります。",
+          money: "目先の利益よりも、長期的な価値や使い方の見直しが将来の豊かさに繋がります。"
+        },
+        revThemes: {
+          general: "もう十分耐えてきました。意味のない我慢を手放し、停滞から抜け出すタイミングです。",
+          love: "自分を犠牲にして合わせる関係に疲れが出ているかも。自分の幸せを優先して大丈夫。",
+          work: "堂々巡りのやり方を変える合図。固執していた方法を潔く手放してみましょう。",
+          relationship: "無理な気遣いをやめることで、かえって自然で健やかな関係へと変わっていきます。",
+          money: "惰性で続けている固定費や習慣を見直し、身軽に整える良い機会です。"
+        },
+        upAdvice: "「今すぐ答えを出さなくてもいい」と自分に許し、あえて逆の視点から状況を眺めてみてください。",
+        revAdvice: "報われない我慢や古いこだわりを一つ手放すことで、止まっていた時間が再び動き始めます。"
+      },
+      {
+        id: 13, roman: "XIII", jp: "死神", en: "DEATH", element: "水", energy: "変化",
+        upKw: ["終わりと再生", "大きな変容", "区切り", "新しい夜明け"],
+        revKw: ["変化への恐れ", "未練", "緩やかな移行"],
+        upCore: "役目を終えた古い章を静かに閉じ、新しい夜明けを迎える美しい再生",
+        revCore: "変わるべきだと感じながらも、慣れ親しんだ現状を手放すことへの迷い",
+        upThemes: {
+          general: "一つのサイクルが完了し、新しいステージへ生まれ変わる大切な節目を迎えています。",
+          love: "古い関係性やパターンを手放すことで、より純粋で新しい愛の形が始まります。",
+          work: "これまでのやり方に区切りをつけ、新しい環境や役割へ移行する転機です。",
+          relationship: "役目を終えた縁を感謝とともに手放すと、今のあなたに合う新しいご縁が入ってきます。",
+          money: "不要な出費や古い習慣を一新することで、お金の流れがすっきりと整います。"
+        },
+        revThemes: {
+          general: "変化の気配を感じつつも、未練や不安から過去にしがみついてしまいやすい時です。",
+          love: "終わったはずの気持ちや過去の傷を引きずっているかも。少しずつ心を前へ。",
+          work: "変えるべきだと分かっているのに先延ばしにしている課題はありませんか。",
+          relationship: "惰性で続けている関係を見直す時期。小さな距離の調整から始めてみて。",
+          money: "古いルールに固執せず、今の現実に合わせた緩やかな見直しが安心を生みます。"
+        },
+        upAdvice: "もう役目を終えたと感じるものへ静かに「ありがとう」と区切りをつけ、新しい光が入る余白を作りましょう。",
+        revAdvice: "すべてを一気に変えようとしなくて大丈夫です。まずは小さな未練や不要なものを一つだけ手放してみて。"
+      },
+      {
+        id: 14, roman: "XIV", jp: "節制", en: "TEMPERANCE", element: "火", energy: "調和",
+        upKw: ["調和", "癒やし", "中庸", "穏やかな融合"],
+        revKw: ["バランスの乱れ", "極端", "焦燥感", "不摂生"],
+        upCore: "異なる要素が美しく溶け合い、穏やかな調和と癒やしが生まれる状態",
+        revCore: "極端な思考や生活リズムの乱れから、心の真ん中を見失いかけている状態",
+        upThemes: {
+          general: "無理のない自然なペースで物事が整い、心穏やかな癒やしと調和が訪れます。",
+          love: "刺激よりも安心感と穏やかな歩み寄りが、長く続く美しい愛を育みます。",
+          work: "異なる意見や要素をうまく調整する力が発揮され、スムーズに進行します。",
+          relationship: "ほどよい距離感と穏やかな対話が、心地よい信頼関係を保ってくれます。",
+          money: "使う・貯めるのバランスが絶妙に整い、無理なく豊かな循環を作れます。"
+        },
+        revThemes: {
+          general: "「0か100か」の極端な考えになりやすく、少し焦りや疲れが出ているサインです。",
+          love: "気持ちの浮き沈みが大きくなったり、相手とのペースが噛み合いにくい時。",
+          work: "頑張りすぎと燃え尽きを繰り返しやすい時期。日常のリズムを整えることが最優先です。",
+          relationship: "周囲に合わせすぎたり逆に突き放したり、距離感が極端になりやすい点に注意。",
+          money: "気分の波による出費が増えやすい時。まずは規則正しい生活と小さな予算管理から。"
+        },
+        upAdvice: "急がず、極端に走らず、今の自分にとって「ちょうどいい」と感じる穏やかなリズムを大切にしてください。",
+        revAdvice: "深呼吸をして、睡眠や食事など日常の基本リズムを整えることから心の真ん中へ戻ってきましょう。"
+      },
+      {
+        id: 15, roman: "XV", jp: "悪魔", en: "THE DEVIL", element: "地", energy: "試練",
+        upKw: ["誘惑", "執着", "強い魅力", "束縛への気づき"],
+        revKw: ["解放", "執着の手放し", "目覚め", "克服"],
+        upCore: "強い執着や甘い誘惑に心が囚われていることへの気づき",
+        revCore: "自分を縛っていた鎖の正体に気づき、自由を取り戻す解放の兆し",
+        upThemes: {
+          general: "「手放せない」「こうでなければ」という執着が心を重くしているかも。鎖は自分で外せます。",
+          love: "強く惹かれ合う魅力がある一方で、依存や不安に振り回されない冷静さも大切です。",
+          work: "評価や条件への過度な執着、あるいは無理な働き方に縛られていないか見直す時です。",
+          relationship: "断れない関係や気疲れする付き合いなど、自分を縛るパターンに気づくサイン。",
+          money: "目先の欲望や衝動的な誘惑に流されやすい時。一呼吸置いて本当に必要か見極めて。"
+        },
+        revThemes: {
+          general: "長いあいだ自分を縛っていた思い込みや習慣から、ふっと自由になれる解放の時です。",
+          love: "苦しい執着や依存から抜け出し、自分らしい健やかな愛へと目が覚めます。",
+          work: "不本意な環境や過度なプレッシャーから解放され、軽やかな選択ができる兆しです。",
+          relationship: "無理な人間関係に健全な境界線を引けるようになり、心がすっと軽くなります。",
+          money: "悪習慣や無駄な出費を断ち切り、健全な金運の流れを取り戻せるタイミングです。"
+        },
+        upAdvice: "自分を苦しめている「手放せない思い込み」にそっと気づくだけで、その鎖は驚くほど緩み始めます。",
+        revAdvice: "もう自由になって大丈夫です。自分を縛っていた古いパターンから離れ、軽やかな選択を自分に許しましょう。"
+      },
+      {
+        id: 16, roman: "XVI", jp: "塔", en: "THE TOWER", element: "火", energy: "試練",
+        upKw: ["電撃的な変化", "固定観念の崩壊", "真実の露見", "再構築"],
+        revKw: ["衝撃の緩和", "変化の予兆", "内なる気づき"],
+        upCore: "脆い前提が崩れ去り、本当の土台を築き直すための浄化と目覚め",
+        revCore: "大きな衝撃は避けられつつも、水面下で変化の必要性が告げられている状態",
+        upThemes: {
+          general: "想定外の出来事やハッとする気づきが、古い枠を壊して真実の道を開いてくれます。",
+          love: "曖昧だった本音が表に出る時。一時的に驚いても、より誠実な関係へ再構築できます。",
+          work: "前提の組み直しや方針転換のサイン。壊れた後には、より揺るがない基盤が築けます。",
+          relationship: "誤解や表面的な取り繕いが剥がれ、本当に大切な絆だけが残る浄化の時期です。",
+          money: "急な出費や計画の見直しが必要になるかも。これを機に丈夫な管理体制を整えて。"
+        },
+        revThemes: {
+          general: "大きなトラブルは回避できますが、違和感を放置せず早めに整えることで安心できます。",
+          love: "小さな不満を溜め込む前に、穏やかなうちに本音を共有しておくと関係が守られます。",
+          work: "水面下の課題に気づいているなら、大きくなる前に先手を打って見直すのが吉です。",
+          relationship: "我慢の限界が来る前に、少しずつ自分の希望を伝えることで衝撃を和らげられます。",
+          money: "小さな綻びに気づく好機。備えや見直しを早めに行うことで大きな安心に繋がります。"
+        },
+        upAdvice: "変化を恐れず、「これはもっと揺るがない新しい土台を作るための浄化だ」と前向きに受け止めてみてください。",
+        revAdvice: "心のどこかで感じている小さな違和感を無視せず、穏やかなうちに少しずつ整えておくのが最善です。"
+      },
+      {
+        id: 17, roman: "XVII", jp: "星", en: "THE STAR", element: "風", energy: "調和",
+        upKw: ["希望", "癒やし", "インスピレーション", "明るい未来"],
+        revKw: ["一時的な迷い", "理想とのギャップ", "自信の低下"],
+        upCore: "夜空に輝く星のように、未来へ温かな希望と癒やしの光が降り注ぐ祝福",
+        revCore: "理想が高いからこそ現実との差に少し疲れ、光を見失いかけている状態",
+        upThemes: {
+          general: "心が澄みわたり、未来への確かな希望とインスピレーションが降り注ぐ穏やかな好調期です。",
+          love: "純粋な想いが通じ合い、心が癒やされる美しい時間。理想の愛を信じて大丈夫です。",
+          work: "憧れやビジョンに向かって着実に近づけます。閃きを大切に形にしてみてください。",
+          relationship: "ありのままの自分でいられる、温かく誠実な繋がりに恵まれます。",
+          money: "将来への明るい見通しが立ち、希望を持って前向きな計画を描ける時期です。"
+        },
+        revThemes: {
+          general: "少し自信が揺らいでいるだけで、星は雲の向こうで今も変わらず輝いています。",
+          love: "理想を追い求めすぎて今の幸せを見落としがち。小さな優しさに目を向けてみて。",
+          work: "「まだ足りない」と自分を厳しく評価していませんか。これまでの歩みを認めてあげて。",
+          relationship: "周囲と自分を比べて落ち込みやすい時。あなたにはあなたの美しい光があります。",
+          money: "焦って大きな理想を追うより、足元の小さな安心を積み上げることが回復の鍵です。"
+        },
+        upAdvice: "心に浮かんだ美しい願いやインスピレーションを信じ、希望の光を道しるべに穏やかに歩んでください。",
+        revAdvice: "理想と現実の差にため息をつく日は、少し目線を下げて「今すでにある小さな光」を数えてみましょう。"
+      },
+      {
+        id: 18, roman: "XVIII", jp: "月", en: "THE MOON", element: "水", energy: "内省",
+        upKw: ["繊細な感受性", "幻想", "潜在意識", "霧の中の道"],
+        revKw: ["霧の晴れ間", "真実の判明", "不安の解消"],
+        upCore: "霧の中で輪郭が曖昧だからこそ、繊細な直感と潜在意識が語りかける時",
+        revCore: "長く続いていたモヤモヤや不安の霧が晴れ、確かな現実が見え始める兆し",
+        upThemes: {
+          general: "今はまだすべてがはっきり見えない時期。不安を膨らませすぎず、霧が晴れるのを待って。",
+          love: "相手の気持ちが読めず揺れ動きやすい時ですが、想像だけで不安を大きくしないで。",
+          work: "先行きが見えにくい案件は、焦って結論を出さず情報が揃うのを待つのが賢明です。",
+          relationship: "繊細さが増しているため、相手の何気ない態度を深読みしすぎないよう気をつけて。",
+          money: "曖昧な条件や不透明な話には慎重に。はっきり確認できる範囲で動きましょう。"
+        },
+        revThemes: {
+          general: "不安の正体が分かり、モヤモヤしていた霧がすっと晴れ渡っていく回復のサインです。",
+          love: "誤解が解けたり、相手の本音が見えたりして、心が落ち着きを取り戻します。",
+          work: "不透明だった状況に目処が立ち、冷静に次の一手を打てるようになります。",
+          relationship: "気まずさや小さなすれ違いが自然と解消し、安心感が戻ってきます。",
+          money: "漠然とした不安が整理され、現実的な見通しが立つことで心が軽くなります。"
+        },
+        upAdvice: "霧の中で遠くまで見通そうとせず、今は足元の確かな一歩と穏やかな休息を大切にしてください。",
+        revAdvice: "少しずつ視界が晴れてきています。見えてきた事実を落ち着いて受け止め、軽やかに次へ進みましょう。"
+      },
+      {
+        id: 19, roman: "XIX", jp: "太陽", en: "THE SUN", element: "火", energy: "行動",
+        upKw: ["成功", "純粋な喜び", "祝福", "生命力"],
+        revKw: ["小さな曇り", "一時的な疲れ", "控えめな成功"],
+        upCore: "迷いを吹き飛ばす屈指の明るさと、努力が晴れやかに実る祝福",
+        revCore: "基本運気は良好ながらも、一時的な疲れや小さな曇りが出ている状態",
+        upThemes: {
+          general: "霧が晴れ、純粋な喜びと確かな成功に包まれる最高に明るい時期です。",
+          love: "素直な笑顔と温かな愛情が響き合い、心から幸せを感じられる関係へ。",
+          work: "これまでの努力が晴れやかに認められ、自信を持って成果を受け取れます。",
+          relationship: "オープンで明るいコミュニケーションが周囲を照らし、良き仲間に恵まれます。",
+          money: "豊かな実りと満足感が得られます。前向きなエネルギーがさらなる好循環を生みます。"
+        },
+        revThemes: {
+          general: "運気の土台は明るいままですが、少し疲れが出て輝きを実感しにくくなっているだけ。",
+          love: "小さなすれ違いや遠慮で素直になれない時。少しの笑顔が雲を吹き飛ばします。",
+          work: "成果は出ているのに「もっと完璧に」と喜びを控えめにしているかもしれません。",
+          relationship: "無理に明るく振る舞わなくて大丈夫。自然体で休むことで本来の輝きが戻ります。",
+          money: "大きな問題はありませんが、小さな確認を丁寧に行うことでより安心できます。"
+        },
+        upAdvice: "遠慮せず、今の喜びや成果を思いきり味わってください。あなたの明るい笑顔がさらに幸運を引き寄せます。",
+        revAdvice: "太陽は雲のすぐ上にあります。少し休息をとって心を緩めれば、すぐに晴れやかな光が戻ってきます。"
+      },
+      {
+        id: 20, roman: "XX", jp: "審判", en: "JUDGEMENT", element: "火", energy: "変化",
+        upKw: ["覚醒", "復活", "重要な決断", "報われる努力"],
+        revKw: ["決断の先延ばし", "過去への後悔", "自己批判"],
+        upCore: "過去の経験すべてが繋がり、新しい自分へと目覚める祝福の呼び声",
+        revCore: "過去への後悔や自己批判から、大切な決断を先延ばしにしている状態",
+        upThemes: {
+          general: "これまでの歩みが一つに繋がり、嬉しい知らせや新しい目覚めが訪れる転機です。",
+          love: "想いが再び通じ合ったり、関係が新しいステージへ進む重要な決断の時です。",
+          work: "過去の努力や経験が思わぬ形で報われ、次のステップへの扉が開かれます。",
+          relationship: "疎遠だった縁の再会や、過去を許し合って深まる温かな絆の兆しがあります。",
+          money: "これまで蒔いてきた種が実を結び、努力に見合った確かな手応えが返ってきます。"
+        },
+        revThemes: {
+          general: "「あの時こうしていれば」という後悔が、今ここにあるチャンスを曇らせているかも。",
+          love: "過去の傷を恐れて一歩を踏み出せずにいるサイン。今のあなたはもう大丈夫です。",
+          work: "決めるべきことを先延ばしにしていませんか。小さな決断から動き出しましょう。",
+          relationship: "自分にも相手にも厳しくなりすぎないよう、過去を優しく許してあげて。",
+          money: "過去の失敗を引きずらず、今日からの新しい習慣に目を向けることが好転の鍵です。"
+        },
+        upAdvice: "心の奥から響く「そろそろ次へ進もう」という呼び声を信じ、誇りを持って新しい一歩を決断してください。",
+        revAdvice: "過去の経験はすべて今のあなたの糧になっています。自分を責めるのをやめ、今日から新しく選び直しましょう。"
+      },
+      {
+        id: 21, roman: "XXI", jp: "世界", en: "THE WORLD", element: "地", energy: "調和",
+        upKw: ["完成", "達成", "完璧な調和", "新たな旅の始まり"],
+        revKw: ["あと一歩", "未完の課題", "仕上げの時期"],
+        upCore: "ひとつのサイクルが見事に完成し、深い充足と調和に満たされる祝福",
+        revCore: "ゴールは目の前にあり、最後のピースを丁寧に仕上げるタイミング",
+        upThemes: {
+          general: "これまでの旅路が美しく結実し、深い達成感と調和を味わえる最高の節目です。",
+          love: "心が満たされる完成された絆。お互いを丸ごと受け入れ合える穏やかな愛。",
+          work: "大きな目標の達成やプロジェクトの成功。次のさらに広い世界へ羽ばたく準備が整います。",
+          relationship: "多様な人々との調和が生まれ、居心地の良い豊かなコミュニティに恵まれます。",
+          money: "望んでいた安定や目標達成の手応え。感謝とともに豊かさを受け取る時です。"
+        },
+        revThemes: {
+          general: "もう9割は整っています。焦らず最後の小さな仕上げを丁寧に行うことで完成します。",
+          love: "あと一歩踏み込む勇気や、小さな確認を済ませることで関係がぐっと安定します。",
+          work: "やり残した細部や確認事項を丁寧に片づけることで、見事なゴールを迎えられます。",
+          relationship: "言いそびれていた感謝や一言を伝えることで、心がすっきりと整います。",
+          money: "目標まであと少し。最後まで気を抜かず丁寧な管理を続けることで確かな実りに。"
+        },
+        upAdvice: "ここまで歩んできた自分を心から祝福し、満ち足りた気持ちで次の新しい旅路を見つめてみてください。",
+        revAdvice: "ゴールはすぐそこです。焦らず最後のピースを丁寧に整えることで、納得のいく完成へと届きます。"
+      }
+    ];
+
+    const THEME_LABELS = {
+      general: "総合",
+      love: "恋愛",
+      work: "仕事",
+      relationship: "人間関係",
+      money: "金運"
+    };
+
+    const SPREAD_CONFIG = {
+      one: {
+        name: "ワンオラクル",
+        count: 1,
+        positions: [
+          { num: 1, label: "核心のメッセージ", desc: "今のあなたへ贈られる答え" }
+        ]
+      },
+      three: {
+        name: "スリーカード",
+        count: 3,
+        positions: [
+          { num: 1, label: "過去", desc: "これまでの流れ・背景" },
+          { num: 2, label: "現在", desc: "今の状況・心の状態" },
+          { num: 3, label: "未来", desc: "これから訪れる展開" }
+        ]
+      },
+      celtic: {
+        name: "ケルト十字",
+        count: 10,
+        positions: [
+          { num: 1, label: "現状", desc: "現在の状況・問題の核心" },
+          { num: 2, label: "障害・影響", desc: "立ちはだかる壁や交差する影響" },
+          { num: 3, label: "顕在意識", desc: "頭で描いている理想や目標" },
+          { num: 4, label: "潜在意識", desc: "心の奥底にある本音や土台" },
+          { num: 5, label: "過去", desc: "最近の出来事・これまでの経緯" },
+          { num: 6, label: "近未来", desc: "まもなく訪れる変化や兆し" },
+          { num: 7, label: "あなたの立場", desc: "あなたの姿勢・自己認識" },
+          { num: 8, label: "周囲の環境", desc: "環境や周囲の人々からの影響" },
+          { num: 9, label: "願望と恐れ", desc: "秘めた希望や不安" },
+          { num: 10, label: "最終結果", desc: "この流れの先に待つ結末" }
+        ]
+      }
+    };
+
+    /**
+     * =====================================================================
+     * 2. 大アルカナ22枚 繊細ゴールド線画SVGアートワーク
+     * =====================================================================
+     */
+    function getCardBackSVG() {
+      return `
+        <svg viewBox="0 0 200 320" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgBack" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#F7F3EA"/>
+            </linearGradient>
+            <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#D4AF37"/>
+              <stop offset="50%" stop-color="#B89B5E"/>
+              <stop offset="100%" stop-color="#9A7D43"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="320" rx="12" fill="url(#bgBack)"/>
+          <rect x="9" y="9" width="182" height="302" rx="8" fill="none" stroke="url(#goldLine)" stroke-width="1.2"/>
+          <rect x="16" y="16" width="168" height="288" rx="5" fill="none" stroke="#B89B5E" stroke-width="0.6" opacity="0.65"/>
+          <path d="M16 34 Q34 34 34 16 M184 34 Q166 34 166 16 M16 286 Q34 286 34 304 M184 286 Q166 286 166 304" fill="none" stroke="#B89B5E" stroke-width="0.9"/>
+          <polygon points="100,44 156,160 100,276 44,160" fill="none" stroke="#B89B5E" stroke-width="0.7" opacity="0.6"/>
+          <circle cx="100" cy="160" r="44" fill="none" stroke="url(#goldLine)" stroke-width="1"/>
+          <circle cx="100" cy="160" r="36" fill="none" stroke="#B89B5E" stroke-width="0.5" stroke-dasharray="2 3"/>
+          <path d="M100 124 L106 152 L134 160 L106 168 L100 196 L94 168 L66 160 L94 152 Z" fill="#FBF6E9" stroke="url(#goldLine)" stroke-width="1"/>
+          <circle cx="100" cy="160" r="4.5" fill="#B89B5E"/>
+          <path d="M93 74 A9 9 0 1 0 107 74 A7 7 0 1 1 93 74 Z" fill="#B89B5E" opacity="0.8"/>
+          <path d="M93 246 A9 9 0 1 1 107 246 A7 7 0 1 0 93 246 Z" fill="#B89B5E" opacity="0.8"/>
+        </svg>
+      `;
+    }
+
+    function getArcanaMotif(id) {
+      const g = "#B89B5E";
+      const d = "#9A7D43";
+      const s = "#FBF6E9";
+      const motifs = {
+        0: `<circle cx="132" cy="84" r="14" fill="${s}" stroke="${g}" stroke-width="1.2"/><path d="M132 62v6M132 100v6M110 84h6M148 84h6M117 69l4 4M143 95l4 4" stroke="${g}" stroke-width="1"/><path d="M46 218 L92 162 L116 184 L154 218" fill="none" stroke="${d}" stroke-width="1.2"/><path d="M74 128 Q100 104 124 128" fill="none" stroke="${g}" stroke-width="1.2"/><circle cx="100" cy="138" r="7" fill="${s}" stroke="${d}" stroke-width="1.1"/>`,
+        1: `<path d="M76 86 C76 74 96 74 100 86 C104 98 124 98 124 86 C124 74 104 74 100 86 C96 98 76 98 76 86 Z" fill="none" stroke="${d}" stroke-width="1.3"/><line x1="100" y1="108" x2="100" y2="206" stroke="${d}" stroke-width="1.4"/><polygon points="100,104 104,114 96,114" fill="${g}"/><circle cx="66" cy="158" r="11" fill="${s}" stroke="${g}" stroke-width="1"/><polygon points="134,146 144,166 124,166" fill="${s}" stroke="${g}" stroke-width="1"/>`,
+        2: `<rect x="48" y="88" width="16" height="124" rx="2" fill="${s}" stroke="${g}" stroke-width="1.1"/><rect x="136" y="88" width="16" height="124" rx="2" fill="${s}" stroke="${g}" stroke-width="1.1"/><circle cx="100" cy="138" r="20" fill="${s}" stroke="${d}" stroke-width="1.3"/><path d="M84 184 A18 18 0 0 0 116 184 A14 14 0 0 1 84 184 Z" fill="${g}"/>`,
+        3: `<circle cx="100" cy="132" r="24" fill="${s}" stroke="${d}" stroke-width="1.3"/><line x1="100" y1="156" x2="100" y2="204" stroke="${d}" stroke-width="1.3"/><line x1="82" y1="180" x2="118" y2="180" stroke="${d}" stroke-width="1.3"/><path d="M74 92 L84 78 L100 88 L116 78 L126 92" fill="none" stroke="${g}" stroke-width="1.3"/>`,
+        4: `<path d="M62 114 L76 82 L100 100 L124 82 L138 114 Z" fill="${s}" stroke="${d}" stroke-width="1.3"/><rect x="62" y="114" width="76" height="10" fill="${s}" stroke="${d}" stroke-width="1.2"/><circle cx="100" cy="166" r="24" fill="none" stroke="${g}" stroke-width="1.2"/><path d="M100 142 L100 198 M86 176 L114 176" stroke="${d}" stroke-width="1.3"/>`,
+        5: `<line x1="100" y1="78" x2="100" y2="206" stroke="${d}" stroke-width="1.5"/><line x1="84" y1="98" x2="116" y2="98" stroke="${d}" stroke-width="1.3"/><line x1="76" y1="116" x2="124" y2="116" stroke="${d}" stroke-width="1.3"/><line x1="84" y1="134" x2="116" y2="134" stroke="${d}" stroke-width="1.3"/><circle cx="84" cy="184" r="10" fill="${s}" stroke="${g}" stroke-width="1.1"/><circle cx="116" cy="184" r="10" fill="${s}" stroke="${g}" stroke-width="1.1"/>`,
+        6: `<circle cx="100" cy="96" r="16" fill="${s}" stroke="${g}" stroke-width="1.2"/><circle cx="80" cy="166" r="26" fill="none" stroke="${d}" stroke-width="1.2"/><circle cx="120" cy="166" r="26" fill="none" stroke="${d}" stroke-width="1.2"/><path d="M100 154 L106 166 L100 178 L94 166 Z" fill="${g}"/>`,
+        7: `<rect x="64" y="94" width="72" height="72" rx="4" fill="${s}" stroke="${d}" stroke-width="1.2"/><polygon points="100,72 106,86 94,86" fill="${g}"/><circle cx="64" cy="188" r="16" fill="none" stroke="${g}" stroke-width="1.3"/><circle cx="136" cy="188" r="16" fill="none" stroke="${g}" stroke-width="1.3"/><line x1="64" y1="188" x2="136" y2="188" stroke="${d}" stroke-width="1.2"/>`,
+        8: `<path d="M74 96 C74 84 96 84 100 96 C104 108 126 108 126 96 C126 84 104 84 100 96 C96 108 74 108 74 96 Z" fill="none" stroke="${d}" stroke-width="1.3"/><circle cx="100" cy="158" r="32" fill="${s}" stroke="${g}" stroke-width="1.2"/><path d="M100 134 L107 151 L124 158 L107 165 L100 182 L93 165 L76 158 L93 151 Z" fill="none" stroke="${d}" stroke-width="1.2"/>`,
+        9: `<line x1="100" y1="74" x2="100" y2="102" stroke="${d}" stroke-width="1.3"/><polygon points="100,102 124,132 114,174 86,174 76,132" fill="${s}" stroke="${d}" stroke-width="1.3"/><path d="M100 120 L104 134 L118 138 L104 142 L100 156 L96 142 L82 138 L96 134 Z" fill="${g}"/><line x1="76" y1="198" x2="124" y2="198" stroke="${g}" stroke-width="1"/>`,
+        10: `<circle cx="100" cy="148" r="46" fill="${s}" stroke="${d}" stroke-width="1.4"/><circle cx="100" cy="148" r="34" fill="none" stroke="${g}" stroke-width="0.9"/><circle cx="100" cy="148" r="10" fill="#FFFFFF" stroke="${d}" stroke-width="1.2"/><line x1="100" y1="102" x2="100" y2="194" stroke="${g}" stroke-width="0.9"/><line x1="54" y1="148" x2="146" y2="148" stroke="${g}" stroke-width="0.9"/><line x1="68" y1="116" x2="132" y2="180" stroke="${g}" stroke-width="0.8"/><line x1="132" y1="116" x2="68" y2="180" stroke="${g}" stroke-width="0.8"/>`,
+        11: `<line x1="100" y1="80" x2="100" y2="206" stroke="${d}" stroke-width="1.5"/><line x1="56" y1="116" x2="144" y2="116" stroke="${d}" stroke-width="1.4"/><path d="M56 116 L46 154 L66 154 Z M144 116 L134 154 L154 154 Z" fill="none" stroke="${g}" stroke-width="1"/><path d="M44 154 A12 10 0 0 0 68 154 Z M132 154 A12 10 0 0 0 156 154 Z" fill="${s}" stroke="${d}" stroke-width="1.1"/>`,
+        12: `<line x1="54" y1="86" x2="146" y2="86" stroke="${d}" stroke-width="1.6"/><line x1="100" y1="86" x2="100" y2="162" stroke="${g}" stroke-width="1.2"/><polygon points="100,192 78,144 122,144" fill="${s}" stroke="${d}" stroke-width="1.2"/><circle cx="100" cy="192" r="12" fill="none" stroke="${g}" stroke-width="1" stroke-dasharray="2 2"/>`,
+        13: `<circle cx="100" cy="152" r="34" fill="${s}" stroke="${g}" stroke-width="1.1"/><path d="M100 124 C112 134 112 152 100 162 C88 152 88 134 100 124 Z" fill="none" stroke="${d}" stroke-width="1.2"/><path d="M72 152 C82 140 100 140 110 152 C100 164 82 164 72 152 Z" fill="none" stroke="${d}" stroke-width="1.1"/><path d="M48 206 L152 206" stroke="${g}" stroke-width="1"/><path d="M78 206 A22 22 0 0 1 122 206" fill="${s}" stroke="${d}" stroke-width="1.2"/>`,
+        14: `<path d="M64 106 L86 106 L80 132 L70 132 Z" fill="${s}" stroke="${d}" stroke-width="1.2"/><path d="M114 166 L136 166 L130 192 L120 192 Z" fill="${s}" stroke="${d}" stroke-width="1.2"/><path d="M82 126 C98 134 104 156 118 172" fill="none" stroke="${g}" stroke-width="1.5" stroke-dasharray="3 2"/><polygon points="100,82 114,104 86,104" fill="none" stroke="${g}" stroke-width="1"/>`,
+        15: `<polygon points="100,198 62,118 138,118" fill="none" stroke="${d}" stroke-width="1.3"/><polygon points="100,104 72,172 128,172" fill="none" stroke="${g}" stroke-width="1"/><circle cx="100" cy="146" r="14" fill="${s}" stroke="${d}" stroke-width="1.2"/><circle cx="76" cy="196" r="9" fill="none" stroke="${g}" stroke-width="1.1"/><circle cx="124" cy="196" r="9" fill="none" stroke="${g}" stroke-width="1.1"/>`,
+        16: `<rect x="78" y="114" width="44" height="92" fill="${s}" stroke="${d}" stroke-width="1.3"/><path d="M74 114 L84 96 L100 106 L116 96 L126 114" fill="none" stroke="${g}" stroke-width="1.3"/><path d="M134 74 L106 110 L122 114 L92 152" fill="none" stroke="${d}" stroke-width="1.6"/>`,
+        17: `<path d="M100 84 L110 124 L150 134 L110 144 L100 184 L90 144 L50 134 L90 124 Z" fill="${s}" stroke="${d}" stroke-width="1.3"/><circle cx="64" cy="96" r="3" fill="${g}"/><circle cx="136" cy="96" r="3" fill="${g}"/><circle cx="64" cy="176" r="2.5" fill="${g}"/><circle cx="136" cy="176" r="2.5" fill="${g}"/><path d="M52 204 Q76 196 100 204 T148 204" fill="none" stroke="${g}" stroke-width="1.1"/>`,
+        18: `<circle cx="100" cy="126" r="32" fill="${s}" stroke="${g}" stroke-width="1.2"/><path d="M94 96 A30 30 0 1 0 128 142 A24 24 0 1 1 94 96 Z" fill="${g}" opacity="0.55"/><rect x="52" y="168" width="16" height="38" fill="${s}" stroke="${d}" stroke-width="1.1"/><rect x="132" y="168" width="16" height="38" fill="${s}" stroke="${d}" stroke-width="1.1"/><path d="M84 206 Q100 184 116 206" fill="none" stroke="${g}" stroke-width="1.1"/>`,
+        19: `<circle cx="100" cy="146" r="28" fill="${s}" stroke="${d}" stroke-width="1.5"/><circle cx="100" cy="146" r="18" fill="none" stroke="${g}" stroke-width="0.9"/><g stroke="${d}" stroke-width="1.3"><line x1="100" y1="88" x2="100" y2="108"/><line x1="100" y1="184" x2="100" y2="204"/><line x1="42" y1="146" x2="62" y2="146"/><line x1="138" y1="146" x2="158" y2="146"/><line x1="59" y1="105" x2="73" y2="119"/><line x1="127" y1="173" x2="141" y2="187"/><line x1="141" y1="105" x2="127" y2="119"/><line x1="73" y1="173" x2="59" y2="187"/></g>`,
+        20: `<path d="M100 84 L100 156" stroke="${d}" stroke-width="1.4"/><polygon points="86,156 114,156 100,136" fill="${s}" stroke="${d}" stroke-width="1.2"/><path d="M52 126 Q76 104 100 126 Q124 104 148 126" fill="none" stroke="${g}" stroke-width="1.3"/><circle cx="100" cy="186" r="16" fill="${s}" stroke="${g}" stroke-width="1.2"/><path d="M90 186 L110 186 M100 176 L100 196" stroke="${d}" stroke-width="1.2"/>`,
+        21: `<ellipse cx="100" cy="146" rx="40" ry="54" fill="${s}" stroke="${d}" stroke-width="1.4"/><ellipse cx="100" cy="146" rx="32" ry="46" fill="none" stroke="${g}" stroke-width="0.8" stroke-dasharray="3 3"/><circle cx="100" cy="146" r="14" fill="#FFFFFF" stroke="${d}" stroke-width="1.2"/><circle cx="56" cy="96" r="4" fill="${g}"/><circle cx="144" cy="96" r="4" fill="${g}"/><circle cx="56" cy="196" r="4" fill="${g}"/><circle cx="144" cy="196" r="4" fill="${g}"/>`
+      };
+      return motifs[id] || motifs[0];
+    }
+
+    function getCardFrontSVG(card) {
+      return `
+        <svg viewBox="0 0 200 320" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="frontBg-${card.id}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#FAF7F0"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="320" rx="12" fill="url(#frontBg-${card.id})"/>
+          <rect x="8" y="8" width="184" height="304" rx="8" fill="none" stroke="#B89B5E" stroke-width="1.2"/>
+          <rect x="14" y="14" width="172" height="292" rx="5" fill="none" stroke="#B89B5E" stroke-width="0.55" opacity="0.65"/>
+          <text x="100" y="38" text-anchor="middle" fill="#9A7D43" font-family="'Cormorant Garamond', serif" font-size="15" font-weight="600" letter-spacing="2.5">${card.roman}</text>
+          <line x1="76" y1="45" x2="124" y2="45" stroke="#B89B5E" stroke-width="0.6" opacity="0.6"/>
+          <g>${getArcanaMotif(card.id)}</g>
+          <line x1="32" y1="248" x2="168" y2="248" stroke="#B89B5E" stroke-width="0.6" opacity="0.6"/>
+          <text x="100" y="272" text-anchor="middle" fill="#2C2A29" font-family="'Shippori Mincho', serif" font-size="14.5" font-weight="600" letter-spacing="1.5">${card.jp}</text>
+          <text x="100" y="291" text-anchor="middle" fill="#9A7D43" font-family="'Cormorant Garamond', serif" font-size="9.5" letter-spacing="1.6">${card.en}</text>
+        </svg>
+      `;
+    }
+
+    /**
+     * =====================================================================
+     * 3. クライアント完結型・統合タロットリーディングエンジン
+     * =====================================================================
+     */
+    function analyzeQuestionContext(questionText, themeKey) {
+      const q = (questionText || "").trim();
+      const hints = {
+        hasQuestion: q.length > 0,
+        quote: q.length > 42 ? q.slice(0, 42) + "…" : q,
+        isChoice: /(迷|選|どちら|すべき|続け|辞め|変え|決断)/.test(q),
+        isTiming: /(いつ|タイミング|時期|これから|今後|将来)/.test(q),
+        isPartner: /(相手|彼|彼女|好き|気持ち|連絡|復縁|結婚|上司|同僚|友人)/.test(q),
+        isAnxiety: /(不安|心配|怖|辛|苦し|疲れ|モヤモヤ|悩)/.test(q),
+        isNewStart: /(新し|始め|挑戦|転職|独立|引っ越|変化)/.test(q),
+        themeLabel: THEME_LABELS[themeKey]
+      };
+
+      if (hints.isChoice) {
+        hints.contextLead = `「${hints.quote}」という大切な選択を前に、どの道を選ぶべきか静かに見極めようとされているお気持ちがカードに映し出されています。`;
+      } else if (hints.isAnxiety) {
+        hints.contextLead = `「${hints.quote}」という胸の内の気がかりを受け止め、カードたちはまずあなたの心をほどきながら確かな道筋を示しています。`;
+      } else if (hints.isPartner) {
+        hints.contextLead = `「${hints.quote}」という相手との関係性や心の距離について、カードは目に見えない本音と今後の流れを繊細に映し出しています。`;
+      } else if (hints.isNewStart) {
+        hints.contextLead = `「${hints.quote}」という新しい展開への期待と慎重さの両面が、今回のカード配置にはっきりと表れています。`;
+      } else if (hints.isTiming) {
+        hints.contextLead = `「${hints.quote}」というこれからの流れやタイミングについて、カードは現在の空気感と次に訪れる転機を教えてくれています。`;
+      } else if (hints.hasQuestion) {
+        hints.contextLead = `「${hints.quote}」という問いに対し、展開されたカードは今のあなたの現在地と、これから開かれていく流れを静かに語っています。`;
+      } else {
+        hints.contextLead = `${hints.themeLabel}について展開されたカードは、今のあなたが立っている大切な現在地と、これから迎える流れを静かに映し出しています。`;
+      }
+      return hints;
+    }
+
+    function analyzeSpreadStats(pickedCards) {
+      const elements = { 火: 0, 水: 0, 風: 0, 地: 0 };
+      let reversedCount = 0;
+      pickedCards.forEach(p => {
+        elements[p.card.element]++;
+        if (p.isReversed) reversedCount++;
+      });
+
+      const sortedElements = Object.entries(elements).sort((a, b) => b[1] - a[1]);
+      const dominantEl = sortedElements[0][0];
+      const total = pickedCards.length;
+      const revRatio = reversedCount / total;
+
+      const elementDesc = {
+        火: "情熱や推進力を示す「火」の気が強く、状況が前へと動き出すエネルギーに満ちています。",
+        水: "感情や直感を示す「水」の気が濃く、目に見える事実以上に心の繊細な揺れや本音が鍵を握っています。",
+        風: "知性やコミュニケーションを示す「風」の気が巡り、考えを整理することや言葉のやり取りが流れを変えます。",
+        地: "現実や基盤を示す「地」の気が安定しており、着実な積み重ねと具体的な形づくりが実を結ぶ時です。"
+      };
+
+      let orientationNote = "";
+      if (total === 1) {
+        orientationNote = reversedCount === 0
+          ? "正位置で現れたこのカードは、エネルギーが滞りなく真っ直ぐにあなたへ届いていることを示しています。"
+          : "逆位置で現れたこのカードは、外側の問題というよりも、内側の気づきや少しの調整によって流れが大きく好転するサインです。";
+      } else if (revRatio === 0) {
+        orientationNote = "すべてのカードが正位置で揃っており、物事の流れが非常に素直で追い風が吹きやすい状態です。";
+      } else if (revRatio >= 0.6) {
+        orientationNote = "逆位置が多く現れているのは、今は外へ急ぐよりも「立ち止まって見直す・本音を整える」ことで運気が整う大切な調整期だからです。";
+      } else {
+        orientationNote = "正位置と逆位置がほどよく混ざり合っており、前に進もうとする力と慎重に整えようとする力が互いにバランスを取り合っています。";
+      }
+
+      return { elements, dominantEl, elementNote: elementDesc[dominantEl], reversedCount, uprightCount: total - reversedCount, orientationNote };
+    }
+
+    function cardRef(item) {
+      return `<strong>${item.card.jp}（${item.isReversed ? "逆位置" : "正位置"}）</strong>`;
+    }
+
+    function getThemeMeaning(item, themeKey) {
+      return item.isReversed ? item.card.revThemes[themeKey] : item.card.upThemes[themeKey];
+    }
+
+    function getCardCore(item) {
+      return item.isReversed ? item.card.revCore : item.card.upCore;
+    }
+
+    function generateIntegrativeReading(spreadKey, themeKey, questionText, pickedCards) {
+      const ctx = analyzeQuestionContext(questionText, themeKey);
+      const stats = analyzeSpreadStats(pickedCards);
+
+      let sec1 = "";
+      let sec2 = "";
+      let sec3 = "";
+
+      if (spreadKey === "one") {
+        const p = pickedCards[0];
+        const kws = (p.isReversed ? p.card.revKw : p.card.upKw).slice(0, 3).join("・");
+        sec1 = `<p>${ctx.contextLead} 今回あなたのもとに現れた${cardRef(p)}は、${getCardCore(p)}を象徴しています。</p>
+                <p>${getThemeMeaning(p, themeKey)} ${stats.orientationNote}</p>`;
+        sec2 = `<p>このカードが持つ「${p.card.element}」の性質と「${kws}」という響きは、今のあなたの状況にそのまま重なっています。${p.isReversed ? "一見すると停滞や迷いに見える部分も、視点を少し変えて整えることで本来の力へと変わっていく余白を持っています。" : "今のあなたが持っている資質や環境は、すでに望む方向へ進む準備が整っていることを静かに肯定しています。"}</p>`;
+        sec3 = `<p>${p.isReversed ? p.card.revAdvice : p.card.upAdvice}</p>
+                <p>${ctx.isChoice ? "選択に迷ったときは、頭で無理に結論を急がず、このカードが示す感覚に心が頷く方を選んでみてください。" : "まずは今日できる小さな行動から意識してみることで、穏やかに流れが味方し始めます。"}</p>`;
+      } else if (spreadKey === "three") {
+        const [past, present, future] = pickedCards;
+        sec1 = `<p>${ctx.contextLead} 全体を見渡すと、${stats.elementNote} ${stats.orientationNote}</p>
+                <p>過去の${cardRef(past)}から現在の${cardRef(present)}を経て、未来の${cardRef(future)}へと向かう流れは、${future.isReversed ? "焦らず丁寧に軌道修正を重ねながら確かな着地点を見つけていくプロセス" : "これまでの経験が自然と実を結び、視界が開けていく前向きな物語"}を描いています。</p>`;
+
+        const transitionNote = (past.isReversed && !present.isReversed)
+          ? "過去にあった迷いや滞りが、現在になってようやく晴れ始めている対比が印象的です。"
+          : (!past.isReversed && present.isReversed)
+          ? "過去の順調な流れから一転、現在は少し立ち止まって足元を確認する局面に入っています。"
+          : "過去から現在へと一貫したテーマが流れており、今の状況はこれまでの歩みの自然な延長線上にあります。";
+
+        sec2 = `<p>${transitionNote} 現在を示す${cardRef(present)}は「${getThemeMeaning(present, themeKey)}」と伝えており、ここが今回の重要な分岐点です。</p>
+                <p>そしてその先に待つ未来の${cardRef(future)}は、${getCardCore(future)}を示唆しています。現在の気づきを丁寧に扱うほど、未来のカードの良さがより美しく引き出されていきます。</p>`;
+
+        sec3 = `<p>${present.isReversed ? present.card.revAdvice : present.card.upAdvice}</p>
+                <p>さらに未来の${cardRef(future)}へ心地よく繋げていくために、${future.isReversed ? future.card.revAdvice : future.card.upAdvice}</p>`;
+      } else {
+        // ケルト十字（10枚）の高度な統合リーディング
+        const [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10] = pickedCards;
+        sec1 = `<p>${ctx.contextLead} 10枚のカード全体からは、${stats.elementNote} ${stats.orientationNote}</p>
+                <p>中心となる現状の${cardRef(c1)}に対して、最終結果には${cardRef(c10)}が配置されています。これは${THEME_LABELS[themeKey]}において、${getThemeMeaning(c10, themeKey)} という結末へ向かって物語が動いていることを示しています。</p>`;
+
+        const consciousVsSub = (c3.card.element === c4.card.element)
+          ? `顕在意識の${cardRef(c3)}と潜在意識の${cardRef(c4)}が同じ「${c3.card.element}」の性質で響き合っており、頭で描く理想と心の本音が美しく一致しています。`
+          : `頭で意識している${cardRef(c3)}と、心の奥底にある潜在意識の${cardRef(c4)}の間に繊細なコントラストが生まれています。思考だけで答えを急がず、本音の声にも居場所を与えてあげることが鍵になります。`;
+
+        sec2 = `<p>まず注目したいのは、現状の${cardRef(c1)}に横から交差する障害・影響の${cardRef(c2)}です。${getThemeMeaning(c1, themeKey)} という現在地に対し、${getCardCore(c2)}が今のあなたに大切な気づきを促しています。</p>
+                <p>${consciousVsSub} また、周囲の環境を示す${cardRef(c8)}とあなたの立場である${cardRef(c7)}を並べると、${c8.isReversed ? "外側の状況に振り回されず自分のペースを守ること" : "周囲との調和やご縁を味方につけること"}が近未来の${cardRef(c6)}をスムーズに開くポイントとなります。</p>`;
+
+        sec3 = `<p>願望と恐れを表す${cardRef(c9)}が映し出しているのは、あなたが本当は大切にしたい想いの裏返しです。${c2.isReversed ? c2.card.revAdvice : c2.card.upAdvice}</p>
+                <p>最終結果の${cardRef(c10)}をより良い形で迎えるために、${c10.isReversed ? c10.card.revAdvice : c10.card.upAdvice}</p>`;
+      }
+
+      const html = `
+        <h3>全体の読み解き</h3>
+        ${sec1}
+        <h3>カードの重なりが示すこと</h3>
+        ${sec2}
+        <h3>これからに向けた指針</h3>
+        ${sec3}
+      `;
+
+      const plainText = [
+        "【全体の読み解き】",
+        stripHtml(sec1),
+        "",
+        "【カードの重なりが示すこと】",
+        stripHtml(sec2),
+        "",
+        "【これからに向けた指針】",
+        stripHtml(sec3)
+      ].join("\n");
+
+      return { html, plainText, stats };
+    }
+
+    function generateClarifierReading(adviceItem, mainCards, themeKey, stats) {
+      const card = adviceItem.card;
+      const isRev = adviceItem.isReversed;
+      const elMatch = card.element === stats.dominantEl;
+
+      const harmonyText = elMatch
+        ? `先ほどの鑑定全体で強かった「${stats.dominantEl}」の性質と共鳴しており、今の流れをさらに後押しする力強いメッセージです。`
+        : `先ほどの鑑定に多かった「${stats.dominantEl}」の気に、新しく「${card.element}」の風を吹き込んでバランスを整えてくれる一枚です。`;
+
+      const coreAdvice = isRev ? card.revAdvice : card.upAdvice;
+      const themeDetail = getThemeMeaning(adviceItem, themeKey);
+
+      const html = `
+        <h3>補足カードからのアドバイス</h3>
+        <p>追加で現れた${cardRef(adviceItem)}は、${harmonyText}</p>
+        <p>${themeDetail} ${coreAdvice}</p>
+      `;
+
+      const plainText = `【補足カードからのアドバイス】\n追加で現れた${card.jp}（${isRev ? "逆位置" : "正位置"}）は、${harmonyText}\n${themeDetail} ${coreAdvice}`;
+
+      return { html, plainText };
+    }
+
+    function stripHtml(html) {
+      return html.replace(/<\/p>\s*<p>/g, "\n").replace(/<[^>]+>/g, "").replace(/\s+\n/g, "\n").trim();
+    }
+
+    /**
+     * =====================================================================
+     * 4. アプリ状態管理 & UI制御
+     * =====================================================================
+     */
+    const STORAGE_KEY = "lumiere_tarot_static_history_v1";
+
+    const state = {
+      theme: "general",
+      spread: "one",
+      question: "",
+      shuffledDeck: [],
+      pickedCards: [],
+      revealedCount: 0,
+      readingPlainText: "",
+      readingStats: null,
+      adviceCard: null,
+      advicePlainText: "",
+      currentHistoryId: null,
+      shuffleTimer: null
+    };
+
+    const views = {
+      setup: document.getElementById("view-setup"),
+      shuffle: document.getElementById("view-shuffle"),
+      pick: document.getElementById("view-pick"),
+      result: document.getElementById("view-result")
+    };
+
+    function showView(name) {
+      Object.entries(views).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-3");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2500);
+    }
+
+    function fisherYatesShuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // シャッフル開始
+    function startShuffle() {
+      state.question = document.getElementById("input-question").value.trim();
+      state.shuffledDeck = fisherYatesShuffle(MAJOR_ARCANA);
+      state.pickedCards = [];
+      state.revealedCount = 0;
+      state.readingPlainText = "";
+      state.readingStats = null;
+      state.adviceCard = null;
+      state.advicePlainText = "";
+      state.currentHistoryId = null;
+
+      const back = getCardBackSVG();
+      document.getElementById("shuffle-visual-1").innerHTML = back;
+      document.getElementById("shuffle-visual-2").innerHTML = back;
+      document.getElementById("shuffle-visual-3").innerHTML = back;
+
+      showView("shuffle");
+      clearTimeout(state.shuffleTimer);
+      state.shuffleTimer = setTimeout(preparePickView, 2200);
+    }
+
+    // カード選択画面の準備
+    function preparePickView() {
+      clearTimeout(state.shuffleTimer);
+      const cfg = SPREAD_CONFIG[state.spread];
+      document.getElementById("pick-count-now").textContent = "0";
+      document.getElementById("pick-count-total").textContent = String(cfg.count);
+      updatePickInstruction();
+
+      const grid = document.getElementById("deck-grid");
+      grid.innerHTML = "";
+      const back = getCardBackSVG();
+
+      state.shuffledDeck.forEach((card, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pickable-card w-full max-w-[74px] aspect-[5/8] rounded-lg shadow-sm ring-1 ring-gold-400/30 focus:outline-none";
+        btn.innerHTML = back;
+        btn.dataset.idx = idx;
+        btn.addEventListener("click", () => handlePickCard(idx, btn));
+        grid.appendChild(btn);
+      });
+
+      showView("pick");
+    }
+
+    function updatePickInstruction() {
+      const cfg = SPREAD_CONFIG[state.spread];
+      const nextIdx = state.pickedCards.length;
+      const el = document.getElementById("pick-instruction");
+      if (nextIdx < cfg.count) {
+        const pos = cfg.positions[nextIdx];
+        el.textContent = cfg.count === 1
+          ? "直感でカードを1枚選んでください"
+          : `${pos.num}枚目「${pos.label}」のカードを選んでください`;
+      }
+      document.getElementById("pick-count-now").textContent = String(nextIdx);
+    }
+
+    function handlePickCard(deckIdx, btnEl) {
+      const cfg = SPREAD_CONFIG[state.spread];
+      if (state.pickedCards.length >= cfg.count) return;
+
+      btnEl.classList.add("is-picked");
+      const card = state.shuffledDeck[deckIdx];
+      const isReversed = Math.random() < 0.35;
+      state.pickedCards.push({ card, isReversed });
+
+      updatePickInstruction();
+      if (state.pickedCards.length === cfg.count) {
+        setTimeout(prepareResultView, 340);
+      }
+    }
+
+    function autoPickRemaining() {
+      const cfg = SPREAD_CONFIG[state.spread];
+      const buttons = Array.from(document.querySelectorAll("#deck-grid .pickable-card:not(.is-picked)"));
+      const need = cfg.count - state.pickedCards.length;
+      const chosenBtns = fisherYatesShuffle(buttons).slice(0, need);
+
+      chosenBtns.forEach((btn, i) => {
+        setTimeout(() => {
+          handlePickCard(Number(btn.dataset.idx), btn);
+        }, i * 55);
+      });
+    }
+
+    // スプレッド展開画面の準備
+    function prepareResultView() {
+      const cfg = SPREAD_CONFIG[state.spread];
+      document.getElementById("result-spread-label").textContent = cfg.name;
+      document.getElementById("result-theme-label").textContent = THEME_LABELS[state.theme];
+      document.getElementById("result-question-display").textContent =
+        state.question ? `「${state.question}」` : `${THEME_LABELS[state.theme]}の鑑定`;
+
+      document.getElementById("reveal-hint").classList.remove("hidden");
+      document.getElementById("reveal-all-wrapper").classList.remove("hidden");
+      document.getElementById("card-zoom-hint").classList.add("hidden");
+      document.getElementById("reading-section").classList.add("hidden");
+      document.getElementById("advice-draw-prompt").classList.remove("hidden");
+      document.getElementById("advice-drawn-area").classList.add("hidden");
+
+      const container = document.getElementById("result-cards-container");
+      container.innerHTML = "";
+
+      if (state.spread === "celtic") {
+        renderCelticCrossLayout(container);
+      } else {
+        renderStandardSpreadLayout(container);
+      }
+
+      showView("result");
+    }
+
+    function createFlipCardElement(idx, sizeClass, extraClass = "") {
+      const item = state.pickedCards[idx];
+      const pos = SPREAD_CONFIG[state.spread].positions[idx];
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `card-scene ${sizeClass} ${extraClass} focus:outline-none group relative`;
+      btn.dataset.cardIndex = idx;
+      btn.innerHTML = `
+        <div class="card-inner" id="flip-inner-${idx}">
+          <div class="card-face shadow-md ring-1 ring-gold-400/35 group-hover:ring-gold-400 transition">
+            ${getCardBackSVG()}
+          </div>
+          <div class="card-face card-face-front shadow-md ring-1 ring-gold-400/50">
+            <div class="w-full h-full ${item.isReversed ? "card-reversed" : ""}">
+              ${getCardFrontSVG(item.card)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      btn.addEventListener("click", () => {
+        const inner = document.getElementById(`flip-inner-${idx}`);
+        if (!inner.classList.contains("is-flipped")) {
+          flipSingleCard(idx);
+        } else {
+          openCardDetailModal(item.card, item.isReversed, `${pos.num}. ${pos.label}`);
+        }
+      });
+
+      return btn;
+    }
+
+    function renderStandardSpreadLayout(container) {
+      const cfg = SPREAD_CONFIG[state.spread];
+      const wrap = document.createElement("div");
+      wrap.className = cfg.count === 1
+        ? "flex justify-center"
+        : "grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 justify-items-center max-w-3xl mx-auto";
+
+      state.pickedCards.forEach((item, idx) => {
+        const pos = cfg.positions[idx];
+        const col = document.createElement("div");
+        col.className = "flex flex-col items-center space-y-2.5";
+
+        const label = document.createElement("div");
+        label.className = "text-xs font-serif text-gold-600 tracking-wider";
+        label.textContent = cfg.count === 1 ? pos.label : `${pos.num}. ${pos.label}`;
+
+        const cardEl = createFlipCardElement(idx, cfg.count === 1 ? "w-44 sm:w-52 aspect-[5/8]" : "w-36 sm:w-44 aspect-[5/8]");
+
+        const caption = document.createElement("div");
+        caption.id = `card-caption-${idx}`;
+        caption.className = "opacity-0 transition-opacity duration-500 text-center space-y-0.5 min-h-[42px]";
+        caption.innerHTML = `
+          <div class="font-serif text-sm font-semibold text-ink-900">${item.card.roman}. ${item.card.jp}</div>
+          <span class="inline-block text-[10px] px-2 py-0.5 rounded-full ${item.isReversed ? "bg-rose-50 text-rose-600 border border-rose-200" : "bg-gold-100 text-gold-600 border border-gold-400/35"}">${item.isReversed ? "逆位置" : "正位置"}</span>
+        `;
+
+        col.append(label, cardEl, caption);
+        wrap.appendChild(col);
+      });
+
+      container.appendChild(wrap);
+    }
+
+    function renderCelticCrossLayout(container) {
+      const layout = document.createElement("div");
+      layout.className = "flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12";
+
+      // 左側：ケルト十字本体（1〜6番）
+      const crossGrid = document.createElement("div");
+      crossGrid.className = "grid grid-cols-3 grid-rows-3 gap-3 sm:gap-4 items-center justify-items-center";
+
+      const makeSlot = (idx) => {
+        const item = state.pickedCards[idx];
+        const pos = SPREAD_CONFIG.celtic.positions[idx];
+        const slot = document.createElement("div");
+        slot.className = "flex flex-col items-center space-y-1";
+        slot.innerHTML = `<span class="text-[10px] font-serif text-gold-600">${pos.num}. ${pos.label}</span>`;
+        slot.appendChild(createFlipCardElement(idx, "w-20 sm:w-24 aspect-[5/8]"));
+        const cap = document.createElement("div");
+        cap.id = `card-caption-${idx}`;
+        cap.className = "opacity-0 transition-opacity duration-500 text-[10px] font-serif text-ink-700 text-center leading-tight";
+        cap.innerHTML = `${item.card.jp}<span class="text-[9px] ${item.isReversed ? "text-rose-500" : "text-gold-600"}">(${item.isReversed ? "逆" : "正"})</span>`;
+        slot.appendChild(cap);
+        return slot;
+      };
+
+      const emptyCell = () => document.createElement("div");
+
+      // 中央：1枚目（縦）＋2枚目（90度横向き重ね）
+      const centerSlot = document.createElement("div");
+      centerSlot.className = "flex flex-col items-center space-y-1";
+      centerSlot.innerHTML = `<span class="text-[10px] font-serif text-gold-600">1.現状 / 2.障害</span>`;
+      const stack = document.createElement("div");
+      stack.className = "relative w-24 sm:w-28 h-32 sm:h-36 flex items-center justify-center";
+      stack.appendChild(createFlipCardElement(0, "w-20 sm:w-24 aspect-[5/8]"));
+      stack.appendChild(createFlipCardElement(1, "w-20 sm:w-24 aspect-[5/8]", "!absolute celtic-cross-overlay z-10"));
+      centerSlot.appendChild(stack);
+
+      const capCenter = document.createElement("div");
+      capCenter.className = "flex flex-col items-center text-[10px] font-serif text-ink-700 leading-tight";
+      capCenter.innerHTML = `
+        <span id="card-caption-0" class="opacity-0 transition-opacity duration-500">1.${state.pickedCards[0].card.jp}(${state.pickedCards[0].isReversed ? "逆" : "正"})</span>
+        <span id="card-caption-1" class="opacity-0 transition-opacity duration-500">2.${state.pickedCards[1].card.jp}(${state.pickedCards[1].isReversed ? "逆" : "正"})</span>
+      `;
+      centerSlot.appendChild(capCenter);
+
+      // 3x3グリッド配置: 上=3, 左=5, 中央=1+2, 右=6, 下=4
+      crossGrid.append(
+        emptyCell(), makeSlot(2), emptyCell(),
+        makeSlot(4), centerSlot, makeSlot(5),
+        emptyCell(), makeSlot(3), emptyCell()
+      );
+
+      // 右側：スタッフ（7〜10番を下から上へ）
+      const staffCol = document.createElement("div");
+      staffCol.className = "grid grid-cols-4 lg:grid-cols-1 gap-3 sm:gap-3.5 items-center justify-items-center pt-4 lg:pt-0 lg:pl-8 border-t lg:border-t-0 lg:border-l border-gold-400/20";
+      [9, 8, 7, 6].forEach(idx => staffCol.appendChild(makeSlot(idx)));
+
+      layout.append(crossGrid, staffCol);
+      container.appendChild(layout);
+    }
+
+    function flipSingleCard(idx) {
+      const inner = document.getElementById(`flip-inner-${idx}`);
+      if (!inner || inner.classList.contains("is-flipped")) return;
+
+      inner.classList.add("is-flipped");
+      const cap = document.getElementById(`card-caption-${idx}`);
+      if (cap) cap.classList.remove("opacity-0");
+
+      state.revealedCount++;
+      if (state.revealedCount === state.pickedCards.length) {
+        document.getElementById("reveal-hint").classList.add("hidden");
+        document.getElementById("reveal-all-wrapper").classList.add("hidden");
+        document.getElementById("card-zoom-hint").classList.remove("hidden");
+        setTimeout(renderMainReading, 550);
+      }
+    }
+
+    function revealAllCards() {
+      let delay = 0;
+      state.pickedCards.forEach((_, idx) => {
+        const inner = document.getElementById(`flip-inner-${idx}`);
+        if (inner && !inner.classList.contains("is-flipped")) {
+          setTimeout(() => flipSingleCard(idx), delay);
+          delay += 110;
+        }
+      });
+    }
+
+    function renderMainReading() {
+      const { html, plainText, stats } = generateIntegrativeReading(
+        state.spread,
+        state.theme,
+        state.question,
+        state.pickedCards
+      );
+
+      state.readingPlainText = plainText;
+      state.readingStats = stats;
+
+      // 属性・正逆バッジ
+      const badges = document.getElementById("reading-meta-badges");
+      badges.innerHTML = `
+        <span class="px-3 py-1 rounded-full bg-gold-100 border border-gold-400/30 text-gold-600 font-serif">中心エレメント：${stats.dominantEl}</span>
+        <span class="px-3 py-1 rounded-full bg-ivory-100 border border-gold-400/25 text-ink-700 font-serif">正位置 ${stats.uprightCount}枚 / 逆位置 ${stats.reversedCount}枚</span>
+      `;
+
+      document.getElementById("reading-body").innerHTML = html;
+
+      // 個別カード一覧（折りたたみ内）
+      const cfg = SPREAD_CONFIG[state.spread];
+      const listEl = document.getElementById("individual-cards-list");
+      listEl.innerHTML = state.pickedCards.map((item, idx) => {
+        const pos = cfg.positions[idx];
+        const kws = (item.isReversed ? item.card.revKw : item.card.upKw).join("・");
+        return `
+          <div class="rounded-xl bg-ivory-100/75 border border-gold-400/20 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-serif text-gold-600">${pos.num}. ${pos.label}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full ${item.isReversed ? "bg-rose-50 text-rose-600" : "bg-gold-100 text-gold-600"}">${item.isReversed ? "逆位置" : "正位置"}</span>
+            </div>
+            <div class="font-serif text-sm font-semibold text-ink-900">${item.card.roman}. ${item.card.jp} <span class="text-[11px] font-normal text-ink-500">（${item.card.element}）</span></div>
+            <div class="text-[11px] text-ink-500">${kws}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("reading-section").classList.remove("hidden");
+      saveOrUpdateHistory();
+    }
+
+    // 補足カードのドロー
+    function drawAdviceCard() {
+      if (state.adviceCard) return;
+
+      const usedIds = new Set(state.pickedCards.map(p => p.card.id));
+      const remaining = state.shuffledDeck.filter(c => !usedIds.has(c.id));
+      const chosen = remaining[Math.floor(Math.random() * remaining.length)];
+      const isReversed = Math.random() < 0.35;
+
+      state.adviceCard = { card: chosen, isReversed };
+
+      document.getElementById("advice-draw-prompt").classList.add("hidden");
+      document.getElementById("advice-drawn-area").classList.remove("hidden");
+
+      document.getElementById("advice-card-back").innerHTML = getCardBackSVG();
+      document.getElementById("advice-card-front").innerHTML =
+        `<div class="w-full h-full ${isReversed ? "card-reversed" : ""}">${getCardFrontSVG(chosen)}</div>`;
+      document.getElementById("advice-card-name").textContent = `${chosen.roman}. ${chosen.jp}`;
+
+      const posBadge = document.getElementById("advice-card-pos");
+      posBadge.textContent = isReversed ? "逆位置" : "正位置";
+      posBadge.className = `inline-block mt-0.5 text-[11px] px-2.5 py-0.5 rounded-full ${isReversed ? "bg-rose-50 text-rose-600 border border-rose-200" : "bg-gold-100 text-gold-600 border border-gold-400/35"}`;
+
+      const flipInner = document.getElementById("advice-flip-inner");
+      flipInner.classList.remove("is-flipped");
+      setTimeout(() => flipInner.classList.add("is-flipped"), 180);
+
+      document.getElementById("advice-card-btn").onclick = () => {
+        openCardDetailModal(chosen, isReversed, "補足カード（アドバイス）");
+      };
+
+      const { html, plainText } = generateClarifierReading(
+        state.adviceCard,
+        state.pickedCards,
+        state.theme,
+        state.readingStats
+      );
+      state.advicePlainText = plainText;
+      document.getElementById("advice-reading-body").innerHTML = html;
+      saveOrUpdateHistory();
+    }
+
+    /**
+     * =====================================================================
+     * 5. カード詳細モーダル・履歴管理・コピー
+     * =====================================================================
+     */
+    function openCardDetailModal(card, isReversed, posLabel) {
+      document.getElementById("detail-pos-label").textContent = posLabel;
+      document.getElementById("detail-card-title").textContent = `${card.roman}. ${card.jp}（${card.en}）`;
+
+      const badge = document.getElementById("detail-card-badge");
+      badge.textContent = isReversed ? "逆位置（Reversed）" : "正位置（Upright）";
+      badge.className = `inline-block text-xs px-3 py-0.5 rounded-full ${isReversed ? "bg-rose-50 text-rose-600 border border-rose-200" : "bg-gold-100 text-gold-600 border border-gold-400/35"}`;
+
+      document.getElementById("detail-card-element").textContent = `エレメント：${card.element}`;
+      document.getElementById("detail-card-svg").innerHTML =
+        `<div class="w-full h-full ${isReversed ? "card-reversed" : ""}">${getCardFrontSVG(card)}</div>`;
+
+      const kws = isReversed ? card.revKw : card.upKw;
+      document.getElementById("detail-keywords").innerHTML = kws
+        .map(k => `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-ivory-100 border border-gold-400/30 text-ink-700"># ${k}</span>`)
+        .join("");
+      document.getElementById("detail-meaning").textContent = isReversed ? card.revThemes[state.theme] : card.upThemes[state.theme];
+
+      document.getElementById("modal-card-detail").classList.remove("hidden");
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+      } catch {}
+      updateHistoryBadge();
+    }
+
+    function saveOrUpdateHistory() {
+      const list = loadHistory();
+      const entry = {
+        id: state.currentHistoryId || Date.now(),
+        date: new Date().toLocaleString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+        spread: state.spread,
+        theme: state.theme,
+        question: state.question,
+        cards: state.pickedCards.map(p => ({ jp: p.card.jp, isReversed: p.isReversed })),
+        adviceCard: state.adviceCard ? { jp: state.adviceCard.card.jp, isReversed: state.adviceCard.isReversed } : null,
+        readingText: state.readingPlainText,
+        adviceText: state.advicePlainText
+      };
+
+      if (state.currentHistoryId) {
+        const idx = list.findIndex(h => h.id === state.currentHistoryId);
+        if (idx >= 0) list[idx] = entry;
+        else list.unshift(entry);
+      } else {
+        state.currentHistoryId = entry.id;
+        list.unshift(entry);
+      }
+      saveHistory(list);
+    }
+
+    function updateHistoryBadge() {
+      const count = loadHistory().length;
+      const badge = document.getElementById("history-badge");
+      badge.textContent = count;
+      badge.classList.toggle("hidden", count === 0);
+    }
+
+    function escapeHtml(str) {
+      return (str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function renderHistoryModal() {
+      const list = loadHistory();
+      const container = document.getElementById("history-list");
+      container.innerHTML = "";
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 space-y-2 text-ink-300">
+            <div class="text-xl text-gold-400">✦</div>
+            <p class="font-serif text-sm text-ink-500">まだ鑑定履歴がありません</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach(entry => {
+        const cfg = SPREAD_CONFIG[entry.spread] || SPREAD_CONFIG.one;
+        const chips = entry.cards.map((c, idx) => {
+          const pos = cfg.count > 1 ? `${idx + 1}.${cfg.positions[idx]?.label || ""}: ` : "";
+          return `<span class="px-2 py-0.5 rounded bg-ivory-100 border border-gold-400/25 text-[11px] text-ink-700">${pos}${c.jp}(${c.isReversed ? "逆" : "正"})</span>`;
+        }).join("");
+
+        const adviceChip = entry.adviceCard
+          ? `<span class="px-2 py-0.5 rounded bg-gold-100 border border-gold-400/40 text-[11px] text-gold-600">補足: ${entry.adviceCard.jp}(${entry.adviceCard.isReversed ? "逆" : "正"})</span>`
+          : "";
+
+        const item = document.createElement("div");
+        item.className = "rounded-xl bg-white border border-gold-400/25 p-4 space-y-2.5 shadow-sm";
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-[11px] text-ink-300">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span>${entry.date}</span>
+              <span class="px-2 py-0.5 rounded-full bg-gold-100 text-gold-600">${cfg.name}</span>
+              <span class="px-2 py-0.5 rounded-full bg-ivory-100 text-ink-700">${THEME_LABELS[entry.theme] || "総合運"}</span>
+            </div>
+            <button type="button" data-del="${entry.id}" class="text-ink-300 hover:text-rose-500 px-1 transition">✕</button>
+          </div>
+          ${entry.question ? `<p class="font-serif text-sm text-ink-900">「${escapeHtml(entry.question)}」</p>` : ""}
+          <div class="flex flex-wrap gap-1.5">${chips}${adviceChip}</div>
+          <details class="pt-1">
+            <summary class="text-xs text-gold-600 cursor-pointer font-serif hover:underline">鑑定内容を見る</summary>
+            <div class="mt-3 pt-3 border-t border-gold-400/20 text-xs text-ink-700 leading-relaxed whitespace-pre-line">
+              ${escapeHtml(entry.readingText)}
+              ${entry.adviceText ? `\n\n${escapeHtml(entry.adviceText)}` : ""}
+            </div>
+          </details>
+        `;
+
+        item.querySelector(`[data-del="${entry.id}"]`).addEventListener("click", () => {
+          saveHistory(loadHistory().filter(h => h.id !== entry.id));
+          renderHistoryModal();
+          showToast("履歴を1件削除しました");
+        });
+        container.appendChild(item);
+      });
+    }
+
+    function copyResultText() {
+      const cfg = SPREAD_CONFIG[state.spread];
+      let text = `✦ LUMIÈRE — Tarot Reading ✦\n【${cfg.name} / ${THEME_LABELS[state.theme]}】\n`;
+      if (state.question) text += `相談内容：${state.question}\n`;
+      text += "\n";
+      state.pickedCards.forEach((p, idx) => {
+        const pos = cfg.positions[idx];
+        text += `${pos.num}. ${pos.label}: ${p.card.jp}（${p.isReversed ? "逆位置" : "正位置"}）\n`;
+      });
+      if (state.adviceCard) {
+        text += `補足カード: ${state.adviceCard.card.jp}（${state.adviceCard.isReversed ? "逆位置" : "正位置"}）\n`;
+      }
+      text += `\n${state.readingPlainText}\n`;
+      if (state.advicePlainText) text += `\n${state.advicePlainText}\n`;
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("鑑定結果をコピーしました");
+      } catch {
+        showToast("コピーに失敗しました");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * =====================================================================
+     * 6. 初期化・イベント登録
+     * =====================================================================
+     */
+    function initEvents() {
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.theme = btn.dataset.theme;
+          document.querySelectorAll(".theme-btn").forEach(b => {
+            const active = b.dataset.theme === state.theme;
+            b.classList.toggle("border-gold-400", active);
+            b.classList.toggle("bg-gold-100/80", active);
+            b.classList.toggle("text-gold-600", active);
+            b.classList.toggle("font-medium", active);
+            b.classList.toggle("border-gold-400/25", !active);
+            b.classList.toggle("bg-white", !active);
+            b.classList.toggle("text-ink-700", !active);
+          });
+        });
+      });
+
+      document.querySelectorAll(".spread-option").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.spread = btn.dataset.spread;
+          document.querySelectorAll(".spread-option").forEach(b => {
+            const active = b.dataset.spread === state.spread;
+            b.classList.toggle("border-2", active);
+            b.classList.toggle("border-gold-400", active);
+            b.classList.toggle("bg-gold-100/35", active);
+            b.classList.toggle("border", !active);
+            b.classList.toggle("border-gold-400/30", !active);
+            b.classList.toggle("bg-white", !active);
+          });
+        });
+      });
+
+      document.getElementById("btn-start-reading").addEventListener("click", startShuffle);
+      document.getElementById("btn-skip-shuffle").addEventListener("click", preparePickView);
+      document.getElementById("btn-auto-pick").addEventListener("click", autoPickRemaining);
+      document.getElementById("btn-cancel-pick").addEventListener("click", () => showView("setup"));
+      document.getElementById("btn-home").addEventListener("click", () => {
+        clearTimeout(state.shuffleTimer);
+        showView("setup");
+      });
+
+      document.getElementById("btn-reveal-all").addEventListener("click", revealAllCards);
+      document.getElementById("btn-draw-advice").addEventListener("click", drawAdviceCard);
+      document.getElementById("btn-read-again").addEventListener("click", () => showView("setup"));
+      document.getElementById("btn-copy-result").addEventListener("click", copyResultText);
+
+      const detailModal = document.getElementById("modal-card-detail");
+      document.getElementById("btn-close-card-detail").addEventListener("click", () => detailModal.classList.add("hidden"));
+      detailModal.addEventListener("click", e => { if (e.target === detailModal) detailModal.classList.add("hidden"); });
+
+      const historyModal = document.getElementById("modal-history");
+      const askClear = document.getElementById("btn-ask-clear-history");
+      const confirmBox = document.getElementById("confirm-clear-box");
+
+      document.getElementById("btn-open-history").addEventListener("click", () => {
+        askClear.classList.remove("hidden");
+        confirmBox.classList.add("hidden");
+        renderHistoryModal();
+        historyModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-history").addEventListener("click", () => historyModal.classList.add("hidden"));
+      historyModal.addEventListener("click", e => { if (e.target === historyModal) historyModal.classList.add("hidden"); });
+
+      askClear.addEventListener("click", () => {
+        if (loadHistory().length === 0) return;
+        askClear.classList.add("hidden");
+        confirmBox.classList.remove("hidden");
+      });
+      document.getElementById("btn-cancel-clear").addEventListener("click", () => {
+        confirmBox.classList.add("hidden");
+        askClear.classList.remove("hidden");
+      });
+      document.getElementById("btn-confirm-clear").addEventListener("click", () => {
+        saveHistory([]);
+        renderHistoryModal();
+        confirmBox.classList.add("hidden");
+        askClear.classList.remove("hidden");
+        showToast("すべての履歴を削除しました");
+      });
+    }
+
+    window.onload = function () {
+      initEvents();
+      updateHistoryBadge();
+    };
+  </script>
+</body>
+</html>
